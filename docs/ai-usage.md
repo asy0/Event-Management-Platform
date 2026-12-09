@@ -137,4 +137,22 @@ Startseite und dem Health-Check-Endpunkt `/api/v1/health`.
 - Aufruf der Startseite: erfolgreich
 - Aufruf des Health-Check-Endpunkts: korrekte JSON-Antwort
 
+### AI-Anwendung 4: Debugging – Datenbankzugriff
+
+**Ziel:**
+
+Test der Schreibberechtigungen.
+
+**Prompt:**
+
+Analysiere den SyntaxError und korrigiere den Testbefehl.
+
+**Ergebnis:**
+
+Die AI korrigierte die fehlerhaften Anführungszeichen
+im ursprünglich generierten Befehl.
+
+**Überprüfung:**
+
+Der korrigierte Befehl wurde erfolgreich ausgeführt.
 
