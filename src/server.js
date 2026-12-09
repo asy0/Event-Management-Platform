@@ -1,10 +1,28 @@
 const express = require('express');
+const session = require('express-session');
+const authRoutes = require('./routes/auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware for JSON requests
 app.use(express.json());
+
+// Session configuration
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        sameSite: 'lax',
+        maxAge: 24 * 60 * 60 * 1000
+    }
+}));
+
+// Authentication routes
+app.use('/api/v1/auth', authRoutes);
 
 // Welcome route
 app.get('/', (req, res) => {

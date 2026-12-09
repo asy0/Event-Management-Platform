@@ -156,3 +156,25 @@ im ursprünglich generierten Befehl.
 
 Der korrigierte Befehl wurde erfolgreich ausgeführt.
 
+### AI-Anwendung 5: Codegenerierung – Authentifizierung
+
+**Ziel:**
+
+Implementierung der Anmeldung, Session-Verwaltung und
+Abmeldung für Veranstalter.
+
+**Prompt:**
+
+Implementiere eine Authentifizierung mit Express, bcrypt,
+PostgreSQL und serverseitigen Sessions.
+
+**Ergebnis:**
+
+Die AI generierte die Login-, Session- und Logout-Endpunkte
+in `src/routes/auth.js`.
+
+**Überprüfung:**
+
+Alle sechs funktionalen Tests wurden erfolgreich mit
+PowerShell durchgeführt. Ungültige Zugangsdaten und
+Zugriffe ohne gültige Session wurden korrekt abgewiesen.
