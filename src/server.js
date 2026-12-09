@@ -1,6 +1,7 @@
 const express = require('express');
 const session = require('express-session');
 const authRoutes = require('./routes/auth');
+const eventRoutes = require('./routes/events');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -23,6 +24,9 @@ app.use(session({
 
 // Authentication routes
 app.use('/api/v1/auth', authRoutes);
+
+// Event routes
+app.use('/api/v1/events', eventRoutes);
 
 // Welcome route
 app.get('/', (req, res) => {

@@ -178,3 +178,21 @@ in `src/routes/auth.js`.
 Alle sechs funktionalen Tests wurden erfolgreich mit
 PowerShell durchgeführt. Ungültige Zugangsdaten und
 Zugriffe ohne gültige Session wurden korrekt abgewiesen.
+
+### AI-Anwendung 6: Codegenerierung und Refactoring – Event-Verwaltung
+
+**Ziel:**
+
+Implementierung der Event-Verwaltung mit Express und PostgreSQL.
+
+**Prompt:**
+
+Implementiere REST-API-Endpunkte zum Erstellen, Anzeigen, Bearbeiten und Absagen von Events. Berücksichtige Authentifizierung, Berechtigungen und Datenvalidierung.
+
+**Ergebnis:**
+
+Die AI unterstützte bei der Implementierung der Event-Endpunkte in `src/routes/events.js`.
+
+**Überprüfung:**
+
+Die Event-Erstellung, öffentliche Eventübersicht, Detailansicht, Bearbeitung, Absage und Veranstalteransicht wurden mit PowerShell getestet. Alle zehn durchgeführten Funktionstests waren erfolgreich.
