@@ -1,0 +1,29 @@
+{
+  "name": "catchup",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Eine Web-basierte Plattform auf der Veranstalter Events organisieren, bearbeiten und absagen können.",
+  "main": "src/server.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/asy0/Event-Management-Platform.git"
+  },
+  "keywords": [
+    "catchup",
+    "event-management"
+  ],
+  "author": "",
+  "license": "Apache-2.0",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/asy0/Event-Management-Platform/issues"
+  },
+  "homepage": "https://github.com/asy0/Event-Management-Platform#readme"
+}
