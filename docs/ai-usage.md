@@ -112,3 +112,29 @@ Die wichtigsten Erkenntnisse waren:
 **Key Takeaway:**
 
 AI can generate requirements, but it cannot decide what your product should be.
+
+
+## 5. AI-Einsatz während der Implementierungsphase (Phase 3)
+
+### AI-Anwendung 3: Codegenerierung – Express-Webserver
+
+**Ziel:**
+
+Erstellung eines grundlegenden Express-Webservers mit REST-API.
+
+**Prompt:**
+
+Erstelle einen Express-Webserver für CatchUp und erkläre den Code verständlich.
+
+**Ergebnis:**
+
+Die AI generierte den Webserver in `src/server.js` mit einer
+Startseite und dem Health-Check-Endpunkt `/api/v1/health`.
+
+**Überprüfung:**
+
+- Serverstart mit `npm start`: erfolgreich
+- Aufruf der Startseite: erfolgreich
+- Aufruf des Health-Check-Endpunkts: korrekte JSON-Antwort
+
+
