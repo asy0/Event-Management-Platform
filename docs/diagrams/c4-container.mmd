@@ -1,0 +1,12 @@
+%% C4 Level 2 – Container CatchUp (Online: Vercel + Neon)
+flowchart TB
+  browser(["Browser<br/>[Person am Gerät]"])
+
+  subgraph host ["Vercel"]
+    app["CatchUp<br/>[Container: Next.js]<br/>Seiten, /api/v1, Session-Cookie"]
+  end
+
+  neon[("PostgreSQL<br/>[Container: Neon]<br/>Tabellen, for update, Trigger")]
+
+  browser -- "HTTPS · HTML und JSON,<br/>gleiche Origin" --> app
+  app -- "SQL mit Parametern<br/>über DATABASE_URL" --> neon

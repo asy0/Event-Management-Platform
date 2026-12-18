@@ -1,0 +1,20 @@
+%% C4 Level 3 – Komponenten in der CatchUp-Anwendung
+flowchart LR
+  subgraph web ["Web-Schicht"]
+    pages["Seiten<br/>src/app, src/components<br/>lesen über Services"]
+    api["HTTP-Adapter<br/>src/app/api/v1<br/>JSON, Cookie, Sec-Fetch-Site"]
+  end
+
+  subgraph core ["Anwendung"]
+    services["Anwendungsfälle<br/>src/services<br/>Transaktionen"]
+    domain["Fachregeln<br/>src/domain<br/>kein HTTP, kein SQL"]
+    lib["Session / Passwort / DB<br/>src/lib"]
+  end
+
+  db[("PostgreSQL")]
+
+  pages --> services
+  api --> services
+  services --> domain
+  services --> lib
+  lib --> db

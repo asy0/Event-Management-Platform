@@ -1,628 +1,298 @@
-# CatchUp – Softwarearchitektur
+# Architektur – CatchUp
 
-## 1. Ziel der Architektur
+Stand: 18.12.2026. Die Architektur ist entschieden und entspricht dem Code. Sie ist ein modularer Monolith mit getrennten Schichten, nicht drei Kästen ohne Innenleben und nicht ein verteiltes System. Erweiterungen nach dem MVP-Kern (Profil, Avatar, Folgen) liegen in denselben Schichten; Details in [datenmodell.md](datenmodell.md) und [mvp.md](mvp.md).
 
-Ziel ist die Entwicklung einer nachvollziehbaren, wartbaren und realistisch umsetzbaren Softwarearchitektur für die Event-Management-Plattform CatchUp.
+## 1. Was die Architektur tragen muss
 
-Die Plattform soll Veranstaltern ermöglichen, Veranstaltungen zu erstellen, zu bearbeiten und abzusagen sowie Teilnehmeranmeldungen und verfügbare Plätze zu verwalten.
+Aus [requirements.md](requirements.md):
 
-Teilnehmer sollen Veranstaltungen suchen, Details ansehen und sich anmelden können.
+- Veranstalterkonto, Session, Abgrenzung der Teilnehmerlisten
+- Veranstaltung anlegen, ändern, absagen
+- Öffentliches Programm mit Suche
+- Gastanmeldung
+- Keine Doppelanmeldung und keine Überbuchung, auch bei zwei gleichzeitigen Schreiben
+- Regeln, die ohne Oberfläche getestet werden können
 
-Die Architektur soll die Anforderungen eines Semesterprojekts erfüllen und spätere Erweiterungen ermöglichen.
+Nicht zu tragen: Zahlung, Mailversand, mehrere unabhängig skalierbare Dienste.
 
-## 2. Anforderungen an die Architektur
+## 2. Drei Varianten
 
-Die Architektur muss folgende Funktionen unterstützen:
+### Variante A – Modularer Monolith mit Schichten
 
-- Benutzerregistrierung sowie Login und Logout
-- Veranstaltungen anzeigen, suchen und filtern
-- Veranstaltungsdetails anzeigen
-- Veranstaltungen erstellen, bearbeiten und absagen
-- Teilnehmer für Veranstaltungen anmelden
-- Anmeldungen verwalten und stornieren
-- Maximale Teilnehmerzahl kontrollieren
-- Doppelanmeldungen und Überbuchungen verhindern
-- Rollen und Zugriffsrechte berücksichtigen
+Eine Next.js-Anwendung. Oberfläche und HTTP-Adapter rufen Anwendungsfälle auf. Die Fachregeln kennen weder HTTP noch SQL. PostgreSQL ist die einzige Infrastruktur mit Zustand.
 
-Wichtige Qualitätsanforderungen sind:
+**Vorteile:** Ein Deployment, eine Transaktion für die Anmeldung, die Regeln sind direkt testbar, der Betrieb bleibt für ein Semester erklärbar.
 
-- Sicherheit und Datenschutz
-- Wartbarkeit und Erweiterbarkeit
-- Zuverlässige Datenverarbeitung
-- Benutzerfreundlichkeit
-- Angemessene Entwicklungs- und Hostingkosten
+**Nachteile:** Oberfläche und API werden gemeinsam ausgeliefert. Eine Stelle mit hoher Last lässt sich nicht allein skalieren. Das brauchen wir nicht.
 
-## 3. Architekturvariante A – Monolithische Webanwendung
+### Variante B – Getrennte SPA und API
 
-### Beschreibung
+Ein React-Frontend und ein eigener API-Prozess, dazwischen JSON.
 
-Bei einer monolithischen Architektur werden Benutzeroberfläche, Geschäftslogik und Datenzugriff innerhalb einer gemeinsamen Anwendung entwickelt und bereitgestellt.
+**Vorteile:** Die Oberfläche könnte später ein anderer Client sein. Teams könnten getrennt deployen.
 
-Die Anwendung greift auf eine zentrale Datenbank zu.
+**Nachteile:** Zwei Build-Pipelines, CORS, eine zweite Stelle für Authentifizierung, und die Fachtransaktion sitzt trotzdem nur im API-Prozess. Für eine Anwendung mit einer Oberfläche ist die Grenze künstlich. Wir hätten dieselbe Schichtung wie in Variante A, nur mit einem zusätzlichen Netzwerk zwischen Formular und Anwendungsfall.
 
-### Vorteile
+### Variante C – Dienste und Warteschlange
 
-- Einfachere Entwicklung und Bereitstellung
-- Geringerer Konfigurationsaufwand
-- Weniger Kommunikationsschnittstellen
-- Gut geeignet für kleine Entwicklungsteams
-- Häufig geringere Betriebskomplexität
+Ein Vorschlag, der bei der Frage nach einer „professionelleren“ Architektur naheliegt: Anmeldedienst, Eventdienst, eine Warteschlange für Buchungen, damit Überbuchungen „entkoppelt“ werden.
 
-### Nachteile
+**Vorteile:** Sieht nach einem großen System aus. Einzelne Teile könnten theoretisch getrennt skalieren.
 
-- Stärkere Kopplung der Anwendungskomponenten
-- Frontend und Backend können nicht unabhängig bereitgestellt werden
-- Änderungen können die gesamte Anwendung betreffen
-- Bei wachsendem Projektumfang schwieriger zu skalieren
+**Nachteile:** Die Platzzahl ist eine Entscheidung, die in einer Transaktion fallen muss. Eine Warteschlange macht sie nicht sicherer. Sie macht sie unsicherer, weil dieselbe Nachricht zweimal ankommen kann und der Zähler dann außerhalb der Datenbank geführt würde. Dazu kommen mehrere Deployments, verteilte Fehler und ein Betrieb, den niemand im Projekt nebenbei aufrechterhält. Microservices lösen hier kein vorhandenes Problem.
 
-### Bewertung
+| Kriterium | A Monolith | B SPA und API | C Dienste und Queue |
+|---|---|---|---|
+| Semester, ein Team | ein Build, ein Deploy | zwei Builds, CORS, zwei Stellen für dieselbe Regel | Betrieb mehrerer Prozesse, ohne dass die Regel klarer wird |
+| US-08, kein Überbuchen | eine Transaktion auf der Event-Zeile | dieselbe Transaktion, nur hinter einem zweiten Prozess | die Entscheidung liegt nicht mehr in einer Transaktion |
+| NFR-03, Liste nur für den Eigentümer | Cookie, gleiche Origin, 404 statt 403 | Token im Browser, jede Route extra | dieselben Prüfungen, verteilt |
+| NFR-04, Regeln testbar | `src/domain` ohne HTTP | möglich, aber die Grenze ist ein Netzwerk | die Grenze ist ein Netzwerk und eine Nachricht |
+| Später Mail oder Storno | eine Migration, ein Modul | schon getrennt, ohne dass das MVP das braucht | schon getrennt, und die Anmeldung wird dadurch unsicherer |
 
-Diese Variante eignet sich besonders für ein Semesterprojekt mit begrenzter Entwicklungszeit. Durch eine modulare Struktur kann die Wartbarkeit verbessert werden.
+## 3. Entscheidung und C4-Diagramme
 
-## 4. Architekturvariante B – Getrennte Client-Server-Architektur
+Variante A. Die Begründung steht in [adr/0001-modular-monolith.md](adr/0001-modular-monolith.md). Variante C ist die explizit verworfene AI-Empfehlung, nicht eine nur der Form halber erwähnte Alternative.
 
-### Beschreibung
+Die Diagramme folgen dem [C4-Modell](https://c4model.com/), wie in PrepaidHours, calorieTracker und QuestQueue: Kontext, Container, Komponenten. Ausführlich und als `.mmd`-Quellen: [diagrams/kontext.md](diagrams/kontext.md).
 
-Bei dieser Variante werden Frontend und Backend als getrennte Anwendungen entwickelt.
-
-Das Frontend kommuniziert über eine REST-API mit dem Backend. Das Backend verarbeitet die Geschäftslogik und verwaltet den Datenbankzugriff.
-
-### Vorteile
-
-- Klare Trennung zwischen Benutzeroberfläche und Geschäftslogik
-- Frontend und Backend können unabhängig entwickelt werden
-- Gute Erweiterbarkeit durch definierte API-Schnittstellen
-- Möglichkeit zur späteren Integration weiterer Clients
-- Unabhängige Bereitstellung der Anwendungen möglich
-
-### Nachteile
-
-- Höherer Entwicklungs- und Konfigurationsaufwand
-- API-Kommunikation muss sorgfältig gestaltet werden
-- Zusätzliche Anforderungen an Authentifizierung und CORS
-- Mehr Aufwand bei Tests und Deployment
-- Potenziell höhere Hostingkomplexität
-
-### Bewertung
-
-Diese Variante bietet eine klare technische Trennung und ist für eine moderne Webplattform gut geeignet. Für ein kleines Semesterprojekt muss jedoch der zusätzliche Aufwand berücksichtigt werden.
-
-## 5. Vergleich der Architekturvarianten
-
-| Kriterium | Monolith | Client-Server |
-|---|---|---|
-| Implementierungsaufwand | Niedriger | Höher |
-| Deployment | Einfacher | Aufwendiger |
-| Wartbarkeit | Gut bei modularer Struktur | Gut bei klaren Schnittstellen |
-| Erweiterbarkeit | Möglich | Flexibel |
-| API-Integration | Optional | Zentraler Bestandteil |
-| Betriebskosten | Tendenziell niedriger | Abhängig vom Hosting |
-| Eignung für Semesterprojekt | Sehr gut | Gut bei ausreichender Erfahrung |
-
-Die Bewertung ist qualitativ und basiert auf den angenommenen Anforderungen. Konkrete Kosten und Technologien werden in den nächsten Schritten untersucht.
-
-## 6. Vorläufige Empfehlung
-
-Für CatchUp wird zunächst eine **modulare monolithische Architektur** empfohlen.
-
-Die Anwendung soll intern in klar getrennte Bereiche strukturiert werden:
-
-- Benutzerverwaltung und Authentifizierung
-- Eventverwaltung
-- Teilnehmeranmeldungen
-- Kapazitätskontrolle
-- Datenzugriff
-
-### Begründung
-
-Die modulare monolithische Architektur bietet einen guten Kompromiss zwischen einfacher Umsetzung, Wartbarkeit und Erweiterbarkeit.
-
-Sie reduziert den technischen Aufwand und ermöglicht es dem Team, sich auf die Kernfunktionen der Plattform zu konzentrieren.
-
-### Kritische Bewertung
-
-Eine getrennte Client-Server-Architektur könnte sinnvoller sein, wenn das Team bereits Erfahrung mit REST-APIs, unabhängigen Frontends und Deployment besitzt.
-
-Die endgültige Entscheidung erfolgt nach der Technologieauswahl und der Bewertung der Teamkompetenzen.
-
-## 7. AI-Unterstützung und Reflexion
-
-KI wurde zur Erstellung und Gegenüberstellung möglicher Architekturvarianten eingesetzt.
-## 8. Technologieauswahl
-
-### 8.1 Ziel
-
-Für CatchUp sollen Technologien ausgewählt werden, die eine sichere, wartbare und benutzerfreundliche Webanwendung ermöglichen.
-
-Die Auswahl berücksichtigt den Entwicklungsaufwand, die Teamkenntnisse, die Dokumentation und die Kosten.
-
-### 8.2 Vergleich möglicher Technologien
-
-| Bereich | Option A | Option B |
-|---|---|---|
-| Frontend | HTML, CSS, JavaScript | React |
-| Backend | Node.js mit Express | Python mit Django |
-| Datenbank | PostgreSQL | SQLite |
-| API | REST | GraphQL |
-
-### 8.3 Vorläufig empfohlener Technologie-Stack
-
-**Frontend:** HTML, CSS und JavaScript
-
-Diese Technologien ermöglichen eine übersichtliche Benutzeroberfläche ohne zusätzliches Frontend-Framework.
-
-**Backend:** Node.js mit Express
-
-Express eignet sich für die Umsetzung von Webanwendungen und REST-Schnittstellen. Durch die Verwendung von JavaScript kann dieselbe Programmiersprache im Frontend und Backend genutzt werden.
-
-**Datenbank:** PostgreSQL
-
-PostgreSQL unterstützt relationale Datenmodelle, Transaktionen und Datenintegrität. Dies ist besonders wichtig für Teilnehmeranmeldungen und die Vermeidung von Überbuchungen.
-
-**API:** REST
-
-REST ermöglicht klar definierte Schnittstellen für Benutzer, Veranstaltungen und Anmeldungen.
-
-**Versionsverwaltung:** Git und GitHub
-
-GitHub wird für die gemeinsame Entwicklung, Dokumentation und Aufgabenverwaltung verwendet.
-
-### 8.4 Kritische Bewertung
-
-Der vorgeschlagene Stack ist für CatchUp grundsätzlich geeignet. Allerdings müssen folgende Punkte geprüft werden:
-
-- Verfügt das Team über ausreichende JavaScript-Kenntnisse?
-- Ist Express für die geplante Anwendung sinnvoll?
-- Kann PostgreSQL in der Entwicklungsumgebung einfach eingerichtet werden?
-- Ist eine separate REST-API für das gewählte Architekturmodell erforderlich?
-- Sind die Technologien innerhalb des Semesters realistisch einsetzbar?
-
-Die endgültige Auswahl erfolgt nach Abstimmung im Projektteam.
-
-Die Vorschläge wurden anhand der Projektanforderungen, des Semesterumfangs, der Komplexität und der Wartbarkeit kritisch verglichen.
-
-Die KI kann die technischen Möglichkeiten erläutern, kennt jedoch nicht automatisch die tatsächlichen Fähigkeiten des Entwicklungsteams oder alle Rahmenbedingungen des Projekts.
-
-Daher ist die Empfehlung vorläufig und muss vom Projektteam geprüft und bestätigt werden.
-
-
-
-## 9. Architekturdiagramm – C4 Container View
-
-Das folgende Diagramm zeigt die geplanten Hauptbestandteile der CatchUp-Plattform. Die Technologien sind vorläufig und werden vom Team noch bestätigt.
+### Ebene 1 – Systemkontext
 
 ```mermaid
 flowchart TB
-    T["Teilnehmer"]
-    V["Veranstalter"]
+  gast(["Gast<br/>[Person]<br/>kein Konto"])
+  veranstalter(["Veranstalter<br/>[Person]<br/>Verein, Hochschule, kleines Team"])
+  catchup["CatchUp<br/>[Softwaresystem]<br/>Programm, Plätze, Anmeldungen"]
+  postgres[("PostgreSQL<br/>[Externes System]<br/>Zustand, Transaktionen, Trigger")]
 
-    subgraph C["CatchUp – Systemgrenze"]
-        W["Weboberfläche<br/>HTML, CSS, JavaScript"]
-        B["Backend<br/>Node.js + Express<br/>Modularer Monolith"]
-        D[("PostgreSQL<br/>Datenbank")]
-
-        W -->|"HTTP / REST"| B
-        B -->|"SQL"| D
-    end
-
-    T -->|"Events suchen und buchen"| W
-    V -->|"Events und Anmeldungen verwalten"| W
+  gast -- "liest Programm, meldet sich<br/>mit Name und E-Mail an" --> catchup
+  veranstalter -- "legt Termine an, sagt ab,<br/>liest die eigene Liste" --> catchup
+  catchup -- "SQL · Transaktionen und Trigger" --> postgres
 ```
 
-### Beschreibung
+### Ebene 2 – Container
 
-- **Teilnehmer:** Suchen Events, sehen Details und melden sich an.
-- **Veranstalter:** Erstellen und verwalten Events.
-- **Weboberfläche:** Zeigt die Benutzeroberfläche an.
-- **Backend:** Verarbeitet Benutzer, Events und Anmeldungen.
-- **Datenbank:** Speichert Benutzer, Events und Anmeldungen.
+Online: Vercel (Next.js) und Neon (PostgreSQL). Lokal ohne `DATABASE_URL`: PGlite im selben Prozess – kein Produktionscontainer.
 
+```mermaid
+flowchart TB
+  browser(["Browser"])
 
+  subgraph host ["Vercel"]
+    app["CatchUp<br/>[Container: Next.js]<br/>Seiten, /api/v1, Session-Cookie"]
+  end
 
-## 10. Datenmodell – Entity-Relationship-Diagramm
+  neon[("PostgreSQL<br/>[Container: Neon]<br/>Tabellen, for update, Trigger")]
 
-### 10.1 Ziel
+  browser -- "HTTPS · HTML und JSON,<br/>gleiche Origin" --> app
+  app -- "SQL mit Parametern<br/>über DATABASE_URL" --> neon
+```
 
-Das Datenmodell beschreibt die Speicherung von Benutzern, Veranstaltungen und Anmeldungen in CatchUp.
+Entscheidung zum Online-Pfad: [adr/0007-vercel-neon.md](adr/0007-vercel-neon.md), Betrieb: [hosting.md](hosting.md).
 
-Es berücksichtigt Benutzerrollen, Eventkapazitäten und die Vermeidung von Doppelanmeldungen.
+### Ebene 3 – Komponenten
 
+```mermaid
+flowchart LR
+  subgraph web ["Web-Schicht"]
+    pages["Seiten<br/>lesen über Services"]
+    api["HTTP-Adapter /api/v1"]
+  end
+
+  subgraph core ["Anwendung"]
+    services["Anwendungsfälle<br/>src/services"]
+    domain["Fachregeln<br/>src/domain"]
+    lib["Session / Passwort / DB<br/>src/lib"]
+  end
+
+  db[("PostgreSQL")]
+
+  pages --> services
+  api --> services
+  services --> domain
+  services --> lib
+  lib --> db
+```
+
+Die Oberfläche liest für das Rendern direkt die Anwendungsfälle. Formulare schreiben über `/api/v1`, damit derselbe Vertrag getestet und von der Oberfläche benutzt wird.
+
+| Komponente | Ordner | Darf |
+|---|---|---|
+| Fachregeln | `src/domain` | Eingaben prüfen, Buchungsentscheidung treffen. Kein `next`, kein `pg`. |
+| Anwendungsfälle | `src/services` | Transaktionen öffnen, Regeln aufrufen, Zeilen lesen und schreiben. |
+| Datenbank | `src/lib/db.ts` | SQL ausführen. Mit `DATABASE_URL` PostgreSQL, sonst PGlite. |
+| Session und Passwort | `src/lib/session.ts`, `src/lib/password.ts` | Cookie-Wert erzeugen, Hash prüfen. |
+| HTTP | `src/app/api/v1` | JSON, Statuscodes, Cookie, `Sec-Fetch-Site`. Kein SQL. |
+| Oberfläche | `src/app`, `src/components` | Darstellung und Formulare. |
+
+Abhängigkeiten zeigen nach innen: HTTP und Oberfläche kennen Anwendungsfälle. Anwendungsfälle kennen Fachregeln und die Datenbankfunktion. Fachregeln kennen niemanden davon.
+
+## 4. Technologie
+
+| Bereich | Entscheidung | Warum nicht die Alternative |
+|---|---|---|
+| Sprache | TypeScript | Die Regeln und die API haben dieselben Typen. Ein zweite Sprache würde die kleine Codebasis spalten. |
+| Anwendung | Next.js, React | Eine deploybare Anwendung für Seiten und JSON. Express plus eine getrennt gebaute Seite wäre Variante B. |
+| Oberfläche | Tailwind, shadcn/ui | Formularprimitive, keine zweite Komponentenbibliothek. |
+| Datenbank | PostgreSQL | Transaktionen, Zeilensperren, Trigger. SQLite serialisiert Schreibvorgänge schlechter, sobald mehr als ein Prozess schreibt. Siehe [adr/0002-postgresql.md](adr/0002-postgresql.md). |
+| Lokal ohne Server | PGlite | Dieselbe SQL-Schnittstelle, damit `npm run dev` ohne Docker startet. Kein Produktionsersatz. |
+| Zugriff | SQL mit Parametern | Ein ORM hätte die Trigger und `for update` versteckt. Die Anmeldung ist genau diese SQL. |
+| Passwort | bcrypt, Kostenfaktor 10 | Ein selbst gebauter Hash ist kein Passwortverfahren. In Tests ist der Faktor 4, nur wenn `NODE_ENV=test`. |
+| Session | Zufalls-ID in httpOnly-Cookie, Zeile in `sessions` | JWT im Local Storage kann man beim Logout nicht zurücknehmen. Siehe [adr/0003-server-sessions.md](adr/0003-server-sessions.md). |
+| Zeiten | `timestamptz`, Anzeige Europe/Vienna | Ein Zeitpunkt ohne Offset hängt an der Zeitzone des Servers. |
+
+Kein Message Broker, kein Cache, kein separater Auth-Dienst, kein DI-Container. Ein Container würde die vier Aufrufe nicht klarer machen.
+
+## 5. Anmeldung unter Gleichzeitigkeit
+
+Das ist die eine Stelle, an der die Architektur mehr sein muss als eine Schichtenzeichnung.
+
+```mermaid
+sequenceDiagram
+  participant K as Zwei Anfragen
+  participant S as registerGuest
+  participant T as Trigger
+  participant D as events und registrations
+
+  K->>S: POST Anmeldung
+  S->>D: select events for update
+  Note over D: Die zweite Transaktion wartet auf diese Zeile
+  S->>S: decideRegistration
+  S->>D: insert registrations
+  D->>T: before insert
+  T->>D: count und noch einmal for update
+  T-->>S: ok oder EVENT_FULL
+  S-->>K: 201 oder 409
+```
+
+`decideRegistration` in `src/domain/registration.ts` entscheidet `ok`, `duplicate`, `full` oder `not_bookable`. Der Service prüft das in derselben Transaktion, die die Event-Zeile mit `for update` hält. Der Trigger `catchup_enforce_capacity` wiederholt die Grenze in der Datenbank. Wer den Service umgeht und direkt einfügt, kommt an derselben Sperre nicht vorbei. Eine reine Prüfung im Request vor dem Insert würde verlieren, sobald zwei Requests beide „ein Platz frei“ lesen.
+
+Isolation ist Read Committed. Die Sperre, nicht ein höheres Isolationslevel, serialisiert die Buchungen. Serializable würde Abbrüche erzeugen, die wir dann wiederholen müssten, ohne die Grenze klarer zu machen.
+
+Der Ablauf mit zwei Requests, die auf dieselbe Zeile warten, steht ausgeschrieben in [diagrams/sequenz-anmeldung.md](diagrams/sequenz-anmeldung.md). Kontext und Container: [diagrams/kontext.md](diagrams/kontext.md). Die Fälle: [diagrams/anwendungsfaelle.md](diagrams/anwendungsfaelle.md).
+
+Details: [adr/0004-capacity-enforcement.md](adr/0004-capacity-enforcement.md).
+
+## 6. Datenmodell
+
+Die Spalten, Constraints und Trigger stehen in [datenmodell.md](datenmodell.md). Hier nur die Beziehung, die die API und die Tests voraussetzen.
 
 ```mermaid
 erDiagram
-    ORGANIZERS ||--o{ EVENTS : organisiert
-    EVENTS ||--o{ REGISTRATIONS : hat
-    PARTICIPANTS ||--o{ REGISTRATIONS : registriert
-
-    ORGANIZERS {
-        int id PK
-        string name
-        string email UK
-        string password_hash
-    }
-
-    EVENTS {
-        int id PK
-        int organizer_id FK
-        string title
-        string description
-        string location
-        datetime start_at
-        datetime end_at
-        int max_participants
-        string status
-    }
-
-    PARTICIPANTS {
-        int id PK
-        string name
-        string email UK
-    }
-
-    REGISTRATIONS {
-        int id PK
-        int event_id FK
-        int participant_id FK
-        datetime registered_at
-        string status
-    }
-```
-
-
-
-
-
-
-### 10.3 Beschreibung der Tabellen
-
-**USERS**
-
-Speichert die Benutzerkonten. Die Rolle unterscheidet zwischen Teilnehmern und Veranstaltern. Passwörter werden ausschließlich als sichere Hashwerte gespeichert.
-
-**EVENTS**
-
-Speichert Informationen über Veranstaltungen. Jede Veranstaltung gehört zu einem Veranstalter.
-
-**REGISTRATIONS**
-
-Verbindet Benutzer mit Veranstaltungen und speichert den jeweiligen Anmeldestatus.
-
-### 10.4 Beziehungen
-
-- Ein Veranstalter kann mehrere Events organisieren.
-- Ein Event gehört genau einem Veranstalter.
-- Ein Benutzer kann sich für mehrere Events anmelden.
-- Ein Event kann mehrere Anmeldungen besitzen.
-- Jede Anmeldung gehört genau einem Benutzer und einem Event.
-
-
-### 10.5 Datenintegrität und Geschäftsregeln
-
-#### Benutzer
-
-- Jede E-Mail-Adresse ist eindeutig.
-- Passwörter werden ausschließlich als sichere Hashwerte gespeichert.
-- Veranstalter dürfen nur ihre eigenen Events verwalten.
-
-#### Veranstaltungen
-
-- Jedes Event gehört genau einem Veranstalter.
-- Die maximale Teilnehmerzahl muss größer als null sein.
-- Das Enddatum muss nach dem Startdatum liegen.
-- Mögliche Eventstatus: draft, published, cancelled.
-- Nur veröffentlichte Events können gebucht werden.
-- Abgesagte Events bleiben zur Nachvollziehbarkeit gespeichert.
-- Abgesagte Events können keine neuen Anmeldungen erhalten.
-
-#### Teilnehmeranmeldungen
-
-- Jede Anmeldung gehört zu einem Benutzer und einem Event.
-- Mögliche Anmeldestatus: confirmed, cancelled.
-- Pro Benutzer und Event existiert höchstens ein Anmeldedatensatz.
-- Eine Stornierung setzt den Status auf cancelled.
-- Eine erneute Anmeldung reaktiviert den bestehenden Datensatz.
-- Stornierte Anmeldungen belegen keine Plätze.
-- Die Anzahl bestätigter Anmeldungen darf die maximale Kapazität nicht überschreiten.
-- Kapazitätsprüfung und Anmeldung erfolgen atomar innerhalb einer Datenbanktransaktion.
-
-#### MVP-Abgrenzung
-
-Nicht Bestandteil des MVP sind:
-
-- Online-Zahlungen
-- Ticketverkauf
-- QR-Code-Check-in
-- Automatisierte Marketingkampagnen
-
-
-### 10.6 Kritische Bewertung
-
-Das Modell verwendet drei zentrale Tabellen und vermeidet unnötige Komplexität.
-
-Eine separate Rollentabelle, Ticketverwaltung und Zahlungsdaten sind für das MVP nicht erforderlich.
-
-Die konkrete Umsetzung von Datenbank-Constraints und Transaktionen wird in der Implementierungsphase festgelegt.
-
-
-## 11. Schnittstellen- und API-Design
-
-### 11.1 Ziel
-
-Die CatchUp-Plattform verwendet eine REST-API zur Kommunikation zwischen Weboberfläche und Backend.
-
-Die API ermöglicht die Verwaltung von Benutzern, Veranstaltungen und Teilnehmeranmeldungen.
-
-Die Endpunkte werden unter `/api/v1` bereitgestellt. Das API-Design ist eine geplante Spezifikation und wird in einer späteren Phase implementiert.
-
-### 11.2 Allgemeine Konventionen
-
-- Datenformat: JSON
-- Kommunikation: HTTPS im Produktivbetrieb
-- HTTP-Methoden: GET, POST, PATCH und DELETE
-- Authentifizierung: serverseitige Sessions mit sicheren Cookies
-- Zugriffskontrolle: rollenbasiert (Teilnehmer und Veranstalter)
-- Datumsformat: ISO 8601 mit Zeitzonenangabe
-- Fehlerantworten: einheitliches JSON-Format
-- Passwörter werden niemals in API-Antworten zurückgegeben.
-
-
-### 11.3 REST-API-Endpunkte – MVP
-
-| Methode | Endpunkt | Beschreibung | Zugriff |
-|---|---|---|---|
-| POST | /api/v1/auth/login | Veranstalter anmelden | Öffentlich |
-| POST | /api/v1/auth/logout | Veranstalter abmelden | Veranstalter |
-| GET | /api/v1/events | Veröffentlichte Events anzeigen | Öffentlich |
-| GET | /api/v1/events/:id | Eventdetails anzeigen | Öffentlich |
-| POST | /api/v1/events | Neues Event erstellen | Veranstalter |
-| PATCH | /api/v1/events/:id | Eigenes Event bearbeiten | Veranstalter |
-| GET | /api/v1/me/events | Eigene Events auflisten | Veranstalter |
-| POST | /api/v1/events/:id/registrations | Teilnehmer anmelden | Öffentlich |
-| GET | /api/v1/events/:id/registrations | Teilnehmerliste anzeigen | Eventveranstalter |
-
-### Funktionen außerhalb des MVP
-
-- Veranstalterregistrierung
-- Event löschen
-- Erweiterte Such- und Filterfunktionen
-- Teilnehmerabmeldung
-- Automatische E-Mail-Bestätigung
-- Online-Zahlungen und Ticketverkauf
-- QR-Code-Check-in
-
-Diese Funktionen werden nicht in der ersten Implementierung umgesetzt.
-
-
-### 11.4 Beispiel: Eventliste abrufen
-
-**Request**
-
-GET /api/v1/events?city=Wien&category=Workshop
-
-**Response – HTTP 200**
-
-```json
-{
-  "events": [
-    {
-      "id": 15,
-      "title": "Web Development Workshop",
-      "location": "Wien",
-      "start_at": "2027-03-15T14:00:00+01:00",
-      "max_participants": 30,
-      "available_places": 12,
-      "status": "published"
-    }
-  ]
-}
-```
-
-
-### 11.5 Beispiel: Teilnehmer anmelden
-
-**Request**
-
-POST /api/v1/events/15/registrations
-
-```json
-{
-  "name": "Anna Müller",
-  "email": "anna@example.com"
-}
-```
-
-**Validierung**
-
-- Name und E-Mail-Adresse sind Pflichtfelder.
-- Die E-Mail-Adresse muss gültig sein.
-- Das Event muss veröffentlicht sein.
-- Das Event darf noch nicht begonnen haben.
-- Es müssen freie Plätze vorhanden sein.
-- Die E-Mail-Adresse darf für dieses Event noch nicht registriert sein.
-
-**Response – HTTP 201 Created**
-
-```json
-{
-  "registration_id": 48,
-  "event_id": 15,
-  "participant": {
-    "name": "Anna Müller",
-    "email": "anna@example.com"
-  },
-  "status": "confirmed",
-  "message": "Anmeldung erfolgreich."
-}
-```
-
-**Fehlerfälle**
-
-| HTTP-Code | Bedeutung |
-|---|---|
-| 400 | Ungültige Eingabedaten |
-| 404 | Veranstaltung nicht gefunden |
-| 409 | Event ausgebucht oder bereits angemeldet |
-| 422 | Veranstaltung nicht buchbar |
-| 500 | Interner Serverfehler |
-
-Die Registrierung und Kapazitätsprüfung erfolgen innerhalb einer Datenbanktransaktion, um Überbuchungen zu verhindern.
-
-
-### 11.6 Beispiel: Eventanmeldung
-
-**Request**
-
-POST /api/v1/events/15/registrations
-
-Der angemeldete Benutzer wird über seine Session identifiziert.
-
-**Response – HTTP 201**
-
-```json
-{
-  "registration_id": 48,
-  "event_id": 15,
-  "status": "confirmed",
-  "message": "Anmeldung erfolgreich."
-}
-```
-
-### 11.7 Fehlerbehandlung
-
-| HTTP-Code | Bedeutung |
-|---|---|
-| 400 | Ungültige Eingabedaten |
-| 401 | Benutzer nicht angemeldet |
-| 403 | Keine Berechtigung |
-| 404 | Ressource nicht gefunden |
-| 409 | Doppelanmeldung, ausgebuchtes oder nicht buchbares Event |
-| 500 | Interner Serverfehler |
-
-**Beispiel – HTTP 409**
-
-```json
-{
-  "error": {
-    "code": "EVENT_FULL",
-    "message": "Keine freien Plätze verfügbar."
+  ORGANIZERS ||--o{ EVENTS : organisiert
+  ORGANIZERS ||--o{ SESSIONS : hat
+  EVENTS ||--o{ REGISTRATIONS : enthaelt
+
+  ORGANIZERS {
+    uuid id PK
+    text name
+    text email UK
+    text password_hash
   }
-}
+  EVENTS {
+    uuid id PK
+    uuid organizer_id FK
+    text title
+    text category
+    timestamptz starts_at
+    timestamptz ends_at
+    int capacity
+    text status
+  }
+  REGISTRATIONS {
+    uuid id PK
+    uuid event_id FK
+    text guest_name
+    text guest_email
+  }
+  SESSIONS {
+    text id PK
+    uuid organizer_id FK
+    timestamptz expires_at
+  }
 ```
 
+Es gibt keine Tabelle `participants` und keine Tabelle `users`. Eine Gastanmeldung ist eine Zeile an genau einer Veranstaltung. Die E-Mail ist dort eindeutig, nicht global. Dieselbe Adresse darf auf zwei Termine, nicht zweimal auf denselben. Begründung: [adr/0005-guest-rows.md](adr/0005-guest-rows.md).
 
-### Geschäftsregeln für das MVP
+Status einer Veranstaltung: `published` oder `cancelled`. Eine abgesagte Zeile lässt der Trigger `catchup_guard_event_update` nicht mehr ändern. Die Platzzahl kann nicht unter die Zahl der Anmeldungen sinken, auch nicht per direktem Update.
 
-1. Veranstalter melden sich mit einem bestehenden Konto an.
-2. Teilnehmer benötigen kein Benutzerkonto.
-3. Teilnehmer registrieren sich mit Name und E-Mail-Adresse.
-4. Jede E-Mail-Adresse darf sich pro Event nur einmal anmelden.
-5. Die Kombination aus event_id und participant_id ist eindeutig.
-6. Anmeldungen sind nur für veröffentlichte, zukünftige Events möglich.
-7. Die maximale Teilnehmerzahl muss größer als null sein.
-8. Die Anzahl bestätigter Anmeldungen darf die maximale Teilnehmerzahl nicht überschreiten.
-9. Kapazitätsprüfung und Speicherung erfolgen innerhalb einer Datenbanktransaktion.
-10. Bei ausgebuchten Events wird keine weitere Anmeldung akzeptiert.
-11. Nur der zuständige Veranstalter darf seine Events bearbeiten und Teilnehmerlisten einsehen.
-12. Die Stornierung einer Teilnehmeranmeldung ist nicht Bestandteil des MVP.
-13. Der Versand automatischer E-Mails ist nicht Bestandteil des MVP.
+Constraints, die der Anwendungscode nicht allein verspricht: E-Mail-Form, Kleinschreibung, Längen, `capacity between 1 and 10000`, `ends_at > starts_at`, Kategorie-Liste, Unique-Schlüssel.
 
+## 7. HTTP-API
 
-### 11.9 Kritische Bewertung
+Der Vertrag mit Körpern, Statuscodes und dem Objekt `event` steht in [api.md](api.md). Die Tabelle hier ist die Landkarte, nicht die Spezifikation.
 
-REST wurde aufgrund seiner einfachen Struktur, guten Dokumentierbarkeit und breiten Unterstützung gewählt.
+Basis `/api/v1`. JSON. Fehler immer:
 
-Eine separate Bereitstellung des Backends ist dafür nicht notwendig. Die API kann innerhalb des modularen Monolithen implementiert werden.
+```json
+{ "error": { "code": "EVENT_FULL", "message": "Für diese Veranstaltung sind keine Plätze mehr frei." } }
+```
 
-Die Session-Authentifizierung ist eine vorläufige Designentscheidung. Ihre Umsetzung, der CSRF-Schutz und die Berechtigungsregeln müssen in der Implementierungsphase getestet werden.
+Zeiten in Anfragen sind ISO-8601 mit Offset oder `Z`. Die Oberfläche rechnet Wanduhrzeiten aus Europe/Vienna um, bevor sie sendet.
 
-Die API ist derzeit ein Entwurf. Die endgültigen Schnittstellen werden mit dem Projektteam abgestimmt.
+Schreibende Routen lehnen `Sec-Fetch-Site` ab, wenn der Wert weder `same-origin` noch `none` ist. Fehlt der Header, bleibt die Anfrage erlaubt, weil nicht jeder Client ihn setzt. Das Cookie ist `HttpOnly` und `SameSite=Lax`.
 
+| Methode | Pfad | Auth | Erfolg |
+|---|---|---|---|
+| POST | `/auth/register` | nein | 201 und Session-Cookie |
+| POST | `/auth/login` | nein | 200 und Session-Cookie |
+| POST | `/auth/logout` | Cookie | 200, Cookie gelöscht |
+| GET | `/auth/session` | Cookie | 200 oder 401 |
+| GET | `/events?q&category` | nein | 200, höchstens 100 kommende Termine |
+| POST | `/events` | ja | 201 |
+| GET | `/events/:id` | nein | 200 nur wenn buchbar oder voll und noch nicht vorbei |
+| PATCH | `/events/:id` | Eigentümer | 200 |
+| POST | `/events/:id/cancel` | Eigentümer | 200 |
+| POST | `/events/:id/registrations` | nein | 201 |
+| GET | `/events/:id/registrations` | Eigentümer | 200 |
+| GET | `/me/events` | ja | 200, auch abgesagt und vorbei |
+| GET | `/health` | nein | 200, wenn die Datenbank antwortet |
 
-## 12. Kritische Architekturprüfung und AI-Reflexion
+Fremde Eigentümer bekommen 404, nicht 403. Die Existenz eines fremden Termins ist damit nicht von „gibt es nicht“ unterscheidbar.
 
-### 12.1 Einsatz von KI
+Öffentliche Event-Objekte enthalten keine Gast-E-Mails. Login- und Registrierungsantworten enthalten kein `password_hash`.
 
-KI wurde in Phase 2 zur Unterstützung folgender Aufgaben eingesetzt:
+Beispiel Anmeldung, letzter Platz bereits weg:
 
-- Vergleich zweier Architekturvarianten
-- Untersuchung möglicher Technologien
-- Erstellung eines Architekturdiagramms
-- Entwurf des relationalen Datenmodells
-- Definition der REST-API
-- Vorbereitung der Architecture Decision Records
-- Strukturierung des Hosting-Vergleichs
+`POST /api/v1/events/{id}/registrations`
 
-Die KI-generierten Inhalte dienen als Vorschläge und müssen durch das Projektteam bewertet werden.
+```json
+{ "name": "Anna Müller", "email": "anna@example.com" }
+```
 
-### 12.2 Kritische Bewertung der Architektur
+Antwort 409:
 
-**Architekturkomplexität**
+```json
+{ "error": { "code": "EVENT_FULL", "message": "Für diese Veranstaltung sind keine Plätze mehr frei." } }
+```
 
-Ein modularer Monolith wurde vorgeschlagen, da eine Microservices-Architektur für den aktuellen Projektumfang unnötige Komplexität verursachen würde.
+Weitere Codes: `VALIDATION` 400, `UNAUTHENTICATED` 401, `NOT_FOUND` 404, `ALREADY_REGISTERED` 409, `EVENT_NOT_BOOKABLE` 409, `CAPACITY_TOO_LOW` 409, `EVENT_NOT_EDITABLE` 409, `EMAIL_TAKEN` 409, `CROSS_SITE` 403, `INTERNAL` 500.
 
-**Technologieauswahl**
+## 8. Eingeordnet an anderen Semesterprojekten
 
-Node.js, Express und PostgreSQL sind technisch geeignet. Die endgültige Auswahl hängt jedoch von den Kenntnissen des Teams ab.
+Dieselbe Lehrveranstaltung, andere Produkte. Übernommen wurde die **Form** (C4 in Mermaid, ADRs, Hosting getrennt, AI-Log). Nicht übernommen wurde deren Technik, wenn die Regel eine andere ist.
 
-**Datenintegrität**
+| Projekt | Was dort die Architektur trägt | Was davon hier gilt / nicht gilt |
+|---|---|---|
+| PrepaidHours | Next.js-Monolith, `for update`, Better Auth, Hetzner, Cloudflare *vor* dem Server | Form und Monolith übernommen. Online bei uns Vercel+Neon statt Workers/Hetzner. Kein Better Auth, keine Mail. |
+| IntelliDoc | Ports/Adapter, RabbitMQ, Outbox, Worker | Dokumente dürfen asynchron und doppelt ankommen. Eine Anmeldung darf das nicht. |
+| QuestQueue | Vue-SPA + FastAPI, C4 als `.mmd`/SVG | C4-Dateien übernommen. Getrenntes Frontend lohnt sich dort wegen Steam-Import; hier nicht. |
+| calorieTracker | Firebase, C4 Kontext/Container, AI-Log-Dateien | C4-Ebenen und AI-Log übernommen. Firestore/Vertex lösen hier kein Überbuchungsproblem. |
+| SmartTaskManager (mahanf01) | Next.js-Monolith, Vercel + Supabase, C4 | Monolith und EU-Hosting-Idee übernommen. Supabase-Auth und RLS als einzige Schutzschicht nicht. |
+| SmartTaskManager (ilijakstc) | Angular-SPA + eigenes API, Priorität zur Lesezeit | Priorität zur Lesezeit ist dort richtig; unsere Platzzahl muss zur Schreibzeit entschieden werden. |
+| Jausi | Client-Server, Personas, eigene Docs | Personas/API/Datenmodell als eigene Dateien übernommen. Spring-Backend unnötig. |
+| DocuPulse / document_processing_api | Modularer Monolith oder Worker-Queue | Queue nur, wenn Arbeit Minuten dauern darf. |
+| KeyDuel / Paise_ProjektWS26 | C4, teils Client-only oder leichter Server | Form übernommen. Kein WebSocket, keine reine Client-Persistenz für Anmeldungen. |
+| asy0 Event-Management-Platform | Frühe CatchUp-Skizze, Varianten noch „vorläufig“ | Dieselbe Produktidee. Hier sind Entscheidung, Schema, Trigger und API implementiert – nicht nur empfohlen. |
 
-PostgreSQL unterstützt Transaktionen, verhindert aber Überbuchungen nicht automatisch. Die Kapazitätskontrolle muss durch geeignete Transaktionen und Sperrmechanismen implementiert werden.
+Ein DI-Container, eine zweite Sprache oder ein eigener Auth-Dienst würden diese Tabelle länger machen und die Anmeldung nicht richtiger.
 
-**Sicherheit**
+## 9. Was bewusst einfach bleibt
 
-Authentifizierung, Autorisierung, CSRF-Schutz, sichere Passwortspeicherung und Eingabevalidierung müssen in der Implementierungsphase konkret umgesetzt und getestet werden.
+- Eine Anwendung, eine Datenbank.
+- Keine Rollen-Tabelle. Es gibt Veranstalterkonten und Gastzeilen.
+- Keine Entwürfe. Anlegen heißt veröffentlichen.
+- Kein Storno und kein Mailversand, bis dafür ein eigener Nachweis existiert.
+- PGlite nur ohne `DATABASE_URL`. Mit gesetzter Variable ist es PostgreSQL, inklusive der gehosteten Instanz.
+- Online-Deploy über Vercel ändert die Schichten nicht: derselbe Monolith, Postgres bei Neon. [adr/0007-vercel-neon.md](adr/0007-vercel-neon.md), [hosting.md](hosting.md).
 
-**Hosting**
-
-Render ist eine vorläufige Empfehlung. Kosten, Datenschutz, Verfügbarkeit und Backup-Möglichkeiten müssen vor dem Deployment erneut geprüft werden.
-
-### 12.3 Identifizierte Risiken
-
-| Risiko | Gegenmaßnahme |
-|---|---|
-| Überbuchung | Transaktionen und Sperrmechanismen |
-| Doppelanmeldung | Eindeutige Datenbankregel |
-| Unberechtigter Zugriff | Rollenbasierte Zugriffskontrolle |
-| Datenverlust | Backups und Wiederherstellungstests |
-| Hostingkosten | Budgetüberwachung |
-| Zeitüberschreitung | Konzentration auf MVP-Funktionen |
-| Fehlerhafte KI-Vorschläge | Manuelle Prüfung und technische Tests |
-
-### 12.4 Offene Architekturfragen
-
-Vor der Implementierung müssen folgende Punkte geklärt werden:
-
-- Bestätigung des Technologie-Stacks durch das Team
-- Entscheidung über die Hosting-Plattform
-- Festlegung der Session-Verwaltung
-- Definition der Eventstatus und ihrer Übergänge
-- Prüfung der API-Endpunkte auf Vollständigkeit
-- Abstimmung der Architektur mit den MVP-Anforderungen
-
-### 12.5 Definition of Done – Phase 2
-
-Die Architekturphase gilt als abgeschlossen, wenn:
-
-- [x] Mindestens zwei Architekturvarianten dokumentiert wurden.
-- [x] Technologien verglichen und vorläufig begründet wurden.
-- [x] Ein Architekturdiagramm erstellt wurde.
-- [x] Ein relationales Datenmodell dokumentiert wurde.
-- [x] REST-API-Endpunkte spezifiziert wurden.
-- [x] Mindestens zwei ADRs erstellt wurden.
-- [x] Hosting-Möglichkeiten verglichen wurden.
-- [x] KI-Vorschläge kritisch reflektiert wurden.
-- [ ] Das Projektteam die Architekturentscheidungen bestätigt hat.
-- [ ] Die Konsistenz mit den Anforderungen aus Phase 1 vollständig überprüft wurde.
-
-### 12.6 Fazit
-
-Die vorgeschlagene Architektur bietet eine realistische Grundlage für die Entwicklung von CatchUp.
-
-Die Kombination aus modularer Struktur, relationaler Datenbank und REST-API unterstützt die wichtigsten Funktionen der Plattform.
-
-Die Architektur bleibt bewusst einfach, um die Umsetzung innerhalb eines Semesters zu ermöglichen.
-
-Vor Beginn der Implementierung müssen die offenen Entscheidungen gemeinsam im Team geklärt werden.
-
-
-
+Die frühere Zeichnung mit „Weboberfläche, Backend, Datenbank“ und dem Status „vorgeschlagen“ (vgl. asy0) hat diese Grenze nicht gezogen und passte nicht zum Schema. Diese Fassung ist die, die implementiert ist.

@@ -1,0 +1,10 @@
+%% C4 Level 1 – Systemkontext CatchUp
+flowchart TB
+  gast(["Gast<br/>[Person]<br/>kein Konto"])
+  veranstalter(["Veranstalter<br/>[Person]<br/>Verein, Hochschule, kleines Team"])
+  catchup["CatchUp<br/>[Softwaresystem]<br/>Programm, Plätze, Anmeldungen"]
+  postgres[("PostgreSQL<br/>[Externes System]<br/>Zustand, Transaktionen, Trigger")]
+
+  gast -- "liest Programm, meldet sich<br/>mit Name und E-Mail an" --> catchup
+  veranstalter -- "legt Termine an, sagt ab,<br/>liest die eigene Liste" --> catchup
+  catchup -- "SQL · Transaktionen und Trigger" --> postgres
