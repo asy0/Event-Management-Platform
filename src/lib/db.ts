@@ -81,7 +81,7 @@ async function local(): Promise<PGlite> {
 async function startLocal(): Promise<PGlite> {
   if (process.env.CATCHUP_REQUIRE_PG === "1") {
     throw new Error(
-      "Auf Cloudflare Workers braucht CatchUp PostgreSQL. DATABASE_URL setzen (z. B. Neon) und als Wrangler-Secret hinterlegen.",
+      "CatchUp braucht PostgreSQL. DATABASE_URL setzen (z. B. Neon).",
     );
   }
   const inMemory = memory || process.env.NODE_ENV === "production";

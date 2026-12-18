@@ -1,3 +1,0 @@
-# Lokale Cloudflare-Preview (wrangler / npm run cf:preview).
-# Datei als .dev.vars kopieren und echte Werte eintragen – .dev.vars ist gitignored.
-DATABASE_URL=postgres://USER:PASSWORD@HOST/DB?sslmode=require

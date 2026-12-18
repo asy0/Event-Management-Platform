@@ -48,8 +48,6 @@ Bekannte Demo-Konten gehören nicht in die Produktionsdatenbank. Öffentliche Be
 
 Workers + OpenNext waren ausprobiert ([adr/0006](adr/0006-cloudflare-workers.md)). Login/Autorisierung hat nicht zuverlässig funktioniert. Vercel braucht keinen Adapter und ist für Next.js der kürzere Weg – wie bei SmartTaskManager (dort Vercel + Supabase).
 
-Optional bleiben `npm run cf:build` / `cf:deploy` im Repo; sie sind nicht der empfohlene Pfad.
-
 ## 3. Andere Möglichkeiten
 
 | | Vercel + Neon | Hetzner Cloud | Cloudflare Workers |
@@ -73,6 +71,5 @@ Optional bleiben `npm run cf:build` / `cf:deploy` im Repo; sie sind nicht der em
 | `npm run build` | Next.js Production Build |
 | `npm run migrate` | Schema gegen `DATABASE_URL` (Neon) |
 | `npx vercel --prod` | Online-Deploy (empfohlen) |
-| `npm run cf:deploy` | Optional: Cloudflare Workers |
 
 Docker bleibt: `docker compose up --build` mit `POSTGRES_PASSWORD`, Migrate beim Container-Start.
