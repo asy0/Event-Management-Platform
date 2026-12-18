@@ -1,198 +1,83 @@
-# AI Usage – CatchUp
-## 1. Ziel des AI-Einsatzes
+# AI-Einsatz – CatchUp
 
-Während der Requirements-Engineering-Phase wurde künstliche Intelligenz als Unterstützung bei der Analyse, Strukturierung und Überprüfung der Projektanforderungen eingesetzt.
+AI hat Entwürfe geliefert. Übernommen wurde, was nach dem Lesen noch zur Regel und zum Semester passte. Die Verantwortung für die Anforderungen und den Code liegt beim Projekt, nicht beim Modell.
 
-Das Ziel war es, aus einer groben Projektidee eine nachvollziehbare und überprüfbare Produktspezifikation zu entwickeln.
+Die Prompts und die Stellen, an denen die Ausgabe falsch war, stehen ausgeschrieben in [ai-log](ai-log), nicht nur als diese Zusammenfassung.
 
-Die endgültige Entscheidung über die Anforderungen und deren Priorisierung liegt beim Projektteam.
+## Phase 1 – Anforderungen
 
-## 2. Verwendete AI-Anwendungen
+### Prompt: Stories aus der Idee
 
-### AI-Anwendung 1: Generierung und Strukturierung von User Stories
+> Ich plane eine Event-Management-Plattform. Veranstalter legen Termine an, Teilnehmende sehen sie und melden sich an. Erzeuge mindestens zehn Stories im Format „Als … möchte ich …, damit …“, mit Priorität und prüfbaren Akzeptanzkriterien. Der Umfang muss in einem Semester baubar sein.
 
-**Ziel:**
+Das Modell lieferte Anlegen, Bearbeiten, Liste, Kapazität, Suche, Mailversand und Storno, alles nahe an Must. Mailversand und Storno sind Could. Sie brauchen Zustellung beziehungsweise einen Besitz-Nachweis. Als Must hätten sie den einen vorführbaren Ablauf zugedeckt.
 
-Aus der ursprünglichen Projektidee sollten mögliche Benutzergruppen, Anwendungsfälle und User Stories abgeleitet werden.
+### Prompt: Widersprüche
 
-**Verwendeter Prompt:**
+> Prüfe die Anforderungen auf Widersprüche, unprüfbare Kriterien, fehlende Geschäftsregeln, Datenschutz und einen zu großen Must-Schnitt. Nenne Abhängigkeiten zwischen den Stories.
 
-"Ich plane eine Event Management Platform, mit der Veranstalter Veranstaltungen erstellen und verwalten können. Teilnehmer sollen Events ansehen und sich anmelden können.
+Drei Funde haben die Fassung geändert:
 
-Identifiziere die wichtigsten Benutzergruppen und erstelle mindestens zehn konkrete User Stories im Format:
+- Login war Must, ein Konto anlegen war „später“. Ohne Konto ist der Login nicht vorführbar. Registrierung ist Must. Siehe US-02.
+- Eine global eindeutige Teilnehmer-E-Mail wurde als Schutz vor Doppelanmeldung erklärt. Das stimmt nicht. Eindeutig ist das Paar aus Termin und E-Mail. Siehe ADR 0005.
+- Zwei Produktnamen und zwei Statuswörter (`active` und `published`) beschrieben dieselbe Sache. Geblieben sind CatchUp, `published` und `cancelled`.
 
-Als [Benutzer] möchte ich [Funktion], damit [Nutzen].
+Nicht übernommen: weitere Stories, nur damit die Liste länger wird.
 
-Ergänze für jede User Story eine Priorität und überprüfbare Akzeptanzkriterien.
+## Phase 2 – Architektur
 
-Achte darauf, dass die Anforderungen für ein Softwareprojekt innerhalb eines Semesters realistisch umsetzbar sind."
+### Prompt: Varianten
 
-**Ergebnis:**
+> Schlage Architekturen für eine Event-Plattform mit gleichzeitigen Anmeldungen vor. Vergleiche sie für ein Semesterprojekt. Nenne die Variante, die du für professionell hältst.
 
-Die AI lieferte verschiedene User Stories für Veranstalter und Teilnehmer.
+Das Modell nannte einen Monolithen, eine getrennte SPA und Microservices mit einer Warteschlange, und bevorzugte die Warteschlange, weil gleichzeitige Buchungen „entkoppelt“ werden sollten.
 
-Dazu gehörten unter anderem:
-- Veranstaltungen erstellen und bearbeiten
-- Veranstaltungen anzeigen
-- Teilnehmer anmelden
-- Teilnehmerlisten verwalten
-- Maximale Teilnehmerzahlen kontrollieren
-- Veranstaltungen suchen
+Die Warteschlange wurde verworfen. Die Platzzahl ist eine Transaktion auf einer Zeile. Eine Nachricht, die zweimal ankommt, ist ein neuer Fehler. Professionell ist hier die kleinste Architektur, die diese Transaktion sichtbar macht: Schichten im einen Prozess, `for update`, Trigger. Das steht in ADR 0001 und ADR 0004. Der Monolith der ersten Fassung war zu dünn, weil er die Entscheidung offen ließ und das Bild nicht zum Schema passte. Die Antwort darauf ist nicht mehr Infrastruktur, sondern eine Entscheidung, die man am Code wiederfindet.
 
-**Kritische Bewertung:**
+Ein zweiter Vorschlag, JWT im Local Storage, wurde verworfen. Logout wäre dann erst nach Ablauf echt. ADR 0003.
 
-Die generierten User Stories waren eine hilfreiche Ausgangsbasis. Allerdings waren einige Vorschläge für das MVP zu umfangreich.
+Ein DI-Container wurde vorgeschlagen, damit die Schichten „austauschbar“ sind. Vier konkrete Module sind austauschbar genug. Ein Container hätte eine Abstraktion ohne zweiten Adapter erzeugt.
 
-Beispielsweise wurden zusätzliche Funktionen wie E-Mail-Benachrichtigungen und Teilnehmerabmeldungen vorgeschlagen.
+## Phase 3 – Implementierung
 
-Diese wurden deshalb nicht als Must-have-Funktionen übernommen.
+### Prompt: Anmeldung
 
-### AI-Anwendung 2: Prüfung auf Widersprüche und Unklarheiten
+> Implementiere die Gastanmeldung so, dass zwei gleichzeitige Requests den letzten Platz nicht beide bekommen. Die Entscheidung soll ohne Datenbank testbar sein, die Grenze zusätzlich in PostgreSQL liegen.
 
-**Ziel:**
+Übernommen: `decideRegistration` und der Trigger mit `for update`. Korrigiert: ein erster Entwurf zählte mit `taken > capacity`. Das lässt genau eine Anmeldung zu viel zu, weil die neue Zeile im `before insert`-Trigger noch nicht in der Zählung steckt. Die Bedingung ist `taken >= capacity`. Der Test fügt am Service vorbei ein und erwartet `EVENT_FULL`.
 
-Die bereits erstellten Anforderungen sollten auf fehlende Informationen, mögliche Widersprüche und technische Probleme überprüft werden.
+### Prompt: Fehlerbild
 
-**Verwendeter Prompt:**
+> Die Teilnehmerliste einer fremden Person sollte 403 sein. Ist 404 ein Fehler?
 
-"Überprüfe die folgenden Anforderungen einer Event Management Platform kritisch.
+Nein. 403 verrät, dass der Termin existiert. 404 ist die gewollte Antwort. Der Test prüft 404 und dass der Titel unverändert bleibt. Ein zwischendurch erzeugter Test erwartete den Titel aus dem Standard-Fixture, obwohl der Test den Titel selbst auf „Geschlossen“ gesetzt hatte. Der Test war falsch, der Code nicht. Die Assertion wurde auf den gesetzten Titel geändert.
 
-Untersuche insbesondere:
+### Prompt: Struktur
 
-1. Gibt es widersprüchliche Anforderungen?
-2. Sind die Akzeptanzkriterien eindeutig und testbar?
-3. Fehlen wichtige Geschäftsregeln?
-4. Gibt es Sicherheits- oder Datenschutzprobleme?
-5. Sind die Must-have-Anforderungen für ein Semesterprojekt realistisch?
-6. Gibt es Abhängigkeiten zwischen den User Stories?
+> Lege SQL, Validierung und HTTP in eine Datei, damit man den Ablauf an einem Ort liest.
 
-Gib konkrete Verbesserungsvorschläge und begründe diese."
+Abgelehnt. Die erste Codefassung war genau das und ließ sich nicht erklären, ohne die Datei von oben nach unten zu erzählen. Validierung liegt in `src/domain`, SQL in den Services, HTTP in den Routen.
 
-**Ergebnis und erkannte Probleme:**
+## Phase 4 – Tests und Review
 
-Bei der Überprüfung wurden folgende Punkte als besonders wichtig identifiziert:
+### Prompt: Tests
 
-- Es muss verhindert werden, dass sich Teilnehmer mehrfach für dasselbe Event anmelden.
-- Das System muss verhindern, dass die maximale Teilnehmerzahl überschritten wird.
-- Es muss geklärt werden, wer Veranstaltungen bearbeiten darf.
-- Teilnehmerdaten dürfen nicht für unberechtigte Personen zugänglich sein.
-- Für jede Veranstaltung muss ein gültiges Datum definiert sein.
+> Erzeuge Tests für die Anmeldung. Reichen Prüfungen auf HTTP 201?
 
-**Vorgenommene Anpassungen:**
+Nein. Ein Test, der nur 201 erwartet, besteht auch, wenn der zweite Gast trotz vollem Termin gespeichert wird und die Antwort trotzdem Erfolg meldet. Die Tests prüfen den Code `EVENT_FULL`, die Zeilenzahl und `seatsRemaining`. Positive Fälle, Ablehnungen und die Grenze „genau voll“ stehen in `tests/mvp-flow.test.ts` und `tests/rules.test.ts`.
 
-Die Anforderungen wurden um entsprechende Geschäftsregeln und Akzeptanzkriterien ergänzt.
+### Prompt: Review
 
-Außerdem wurde der MVP-Scope reduziert, um die Umsetzung innerhalb eines Semesters realistisch zu halten.
+> Lies den Code auf Bugs, fehlende Validierung, SQL-Injection, Berechtigungen und unnötige Komplexität.
 
-## 3. Kritische Reflexion
+Ein Fund war falsch: die SQL-Texte seien injizierbar, weil sie Template-Strings sind. Die eingesetzten Werte sind Parameter. Die Spaltenliste ist eine Konstante im Quelltext, kein Request. Verworfen.
 
-Die Verwendung von AI hat den Requirements-Engineering-Prozess unterstützt und beschleunigt.
+Ein Fund war richtig und ist behoben: nach einer erfolgreichen Anmeldung zeigte die Karte noch die alte Platzzahl, während der Bestätigungstext die neue nannte. Die Karte übernimmt die Zahl aus der Antwort, statt auf den nächsten Seitenaufruf zu warten.
 
-Besonders hilfreich war die Generierung erster User Stories sowie die strukturierte Überprüfung der Anforderungen.
+Ein zweiter richtiger Fund: die Browser-Meldung für ein zu kurzes Feld kam auf Englisch aus dem Browser. Die Felder setzen jetzt deutsche `setCustomValidity`-Texte.
 
-Allerdings wurden nicht alle AI-Vorschläge unverändert übernommen.
+Nicht behoben, und begründet: das Next-Entwicklungsabzeichen überdeckt in der Entwicklung eine Ecke. Es ist nicht Teil der Anwendung. Die HTML-Antwort einer unbekannten Veranstaltungsseite kann durch Streaming den Status 200 haben, der Inhalt ist die Nicht-gefunden-Seite, die API antwortet mit 404. Siehe [review.md](review.md).
 
-Einige Funktionen waren für die erste Produktversion nicht notwendig oder hätten den Projektumfang unnötig vergrößert.
+## Was AI nicht entschieden hat
 
-Außerdem müssen AI-generierte Anforderungen immer auf Verständlichkeit, Umsetzbarkeit und Testbarkeit geprüft werden.
-
-Die AI kann Vorschläge liefern und mögliche Probleme erkennen. Die Verantwortung für die endgültigen Anforderungen und Produktentscheidungen bleibt jedoch beim Projektteam.
-
-## 4. Fazit
-
-AI war ein hilfreiches Werkzeug bei der Analyse und Strukturierung der Projektidee.
-
-Die wichtigsten Erkenntnisse waren:
-
-- AI kann bei der Erstellung von User Stories unterstützen.
-- AI kann Anforderungen auf mögliche Lücken und Widersprüche untersuchen.
-- AI-generierte Ergebnisse müssen kritisch überprüft werden.
-- Eine klare MVP-Abgrenzung ist entscheidend für ein realistisches Softwareprojekt.
-
-**Key Takeaway:**
-
-AI can generate requirements, but it cannot decide what your product should be.
-
-
-## 5. AI-Einsatz während der Implementierungsphase (Phase 3)
-
-### AI-Anwendung 3: Codegenerierung – Express-Webserver
-
-**Ziel:**
-
-Erstellung eines grundlegenden Express-Webservers mit REST-API.
-
-**Prompt:**
-
-Erstelle einen Express-Webserver für CatchUp und erkläre den Code verständlich.
-
-**Ergebnis:**
-
-Die AI generierte den Webserver in `src/server.js` mit einer
-Startseite und dem Health-Check-Endpunkt `/api/v1/health`.
-
-**Überprüfung:**
-
-- Serverstart mit `npm start`: erfolgreich
-- Aufruf der Startseite: erfolgreich
-- Aufruf des Health-Check-Endpunkts: korrekte JSON-Antwort
-
-### AI-Anwendung 4: Debugging – Datenbankzugriff
-
-**Ziel:**
-
-Test der Schreibberechtigungen.
-
-**Prompt:**
-
-Analysiere den SyntaxError und korrigiere den Testbefehl.
-
-**Ergebnis:**
-
-Die AI korrigierte die fehlerhaften Anführungszeichen
-im ursprünglich generierten Befehl.
-
-**Überprüfung:**
-
-Der korrigierte Befehl wurde erfolgreich ausgeführt.
-
-### AI-Anwendung 5: Codegenerierung – Authentifizierung
-
-**Ziel:**
-
-Implementierung der Anmeldung, Session-Verwaltung und
-Abmeldung für Veranstalter.
-
-**Prompt:**
-
-Implementiere eine Authentifizierung mit Express, bcrypt,
-PostgreSQL und serverseitigen Sessions.
-
-**Ergebnis:**
-
-Die AI generierte die Login-, Session- und Logout-Endpunkte
-in `src/routes/auth.js`.
-
-**Überprüfung:**
-
-Alle sechs funktionalen Tests wurden erfolgreich mit
-PowerShell durchgeführt. Ungültige Zugangsdaten und
-Zugriffe ohne gültige Session wurden korrekt abgewiesen.
-
-### AI-Anwendung 6: Codegenerierung und Refactoring – Event-Verwaltung
-
-**Ziel:**
-
-Implementierung der Event-Verwaltung mit Express und PostgreSQL.
-
-**Prompt:**
-
-Implementiere REST-API-Endpunkte zum Erstellen, Anzeigen, Bearbeiten und Absagen von Events. Berücksichtige Authentifizierung, Berechtigungen und Datenvalidierung.
-
-**Ergebnis:**
-
-Die AI unterstützte bei der Implementierung der Event-Endpunkte in `src/routes/events.js`.
-
-**Überprüfung:**
-
-Die Event-Erstellung, öffentliche Eventübersicht, Detailansicht, Bearbeitung, Absage und Veranstalteransicht wurden mit PowerShell getestet. Alle zehn durchgeführten Funktionstests waren erfolgreich.
+Welches Problem CatchUp löst, wer kein Konto braucht, und dass eine Absage kein Löschen ist. Das sind Produktentscheidungen. Das Modell hat sie verschoben, vermischt oder vergrößert, bis jemand sie festgehalten hat.

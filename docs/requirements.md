@@ -1,193 +1,231 @@
-# Requirements – EventFlow
+# Anforderungen – CatchUp
+
+Stand: 10.12.2026. Diese Fassung ersetzt den Entwurf, in dem das Produkt einmal EventFlow und einmal CatchUp hieß und die Regeln nicht zum Datenmodell passten. Der Name ist CatchUp. Jede Must-have-Story hat prüfbare Akzeptanzkriterien.
 
 ## 1. User Stories
 
-### US-01: Veranstaltungen anzeigen
+### US-01 Programm ansehen
 
-**Priorität:** Must-have
+**Priorität:** Must
 
-Als Teilnehmer möchte ich eine Liste aller verfügbaren Veranstaltungen sehen, damit ich interessante Events finden kann.
-
-**Akzeptanzkriterien:**
-- Alle veröffentlichten Veranstaltungen werden angezeigt.
-- Jede Veranstaltung zeigt Titel, Datum, Ort und Beschreibung.
-- Abgelaufene oder abgesagte Veranstaltungen werden nicht als buchbar angezeigt.
-
-### US-02: Veranstaltung erstellen
-
-**Priorität:** Must-have
-
-Als Veranstalter möchte ich neue Veranstaltungen erstellen können, damit ich meine Events auf der Plattform veröffentlichen kann.
+Als teilnehmende Person möchte ich kommende Veranstaltungen mit Titel, Zeit, Ort und freien Plätzen sehen, damit ich einen Termin finde, zu dem ich noch kommen kann.
 
 **Akzeptanzkriterien:**
-- Ein Veranstalter kann Titel, Beschreibung, Datum, Uhrzeit und Ort eingeben.
-- Eine maximale Teilnehmerzahl kann festgelegt werden.
-- Pflichtfelder müssen ausgefüllt sein.
-- Das Event wird nach erfolgreicher Speicherung angezeigt.
 
-### US-03: Veranstaltung bearbeiten
+- Die öffentliche Liste zeigt nur veröffentlichte Veranstaltungen, deren Beginn in der Zukunft liegt.
+- Abgesagte und vergangene Veranstaltungen stehen nicht in dieser Liste.
+- Jeder Eintrag zeigt Titel, Ort, Beginn, Ende, Kategorie, Namen der veranstaltenden Person und die freien Plätze.
+- Eine volle Veranstaltung bleibt sichtbar und ist als ausgebucht gekennzeichnet.
+- E-Mail-Adressen von Teilnehmenden stehen nicht in der öffentlichen Ansicht.
 
-**Priorität:** Must-have
+### US-02 Veranstalterkonto anlegen und nutzen
 
-Als Veranstalter möchte ich bestehende Veranstaltungen bearbeiten können, damit ich Änderungen aktualisieren kann.
+**Priorität:** Must
 
-**Akzeptanzkriterien:**
-- Veranstalter können eigene Veranstaltungen bearbeiten.
-- Änderungen werden gespeichert.
-- Die aktualisierten Informationen werden anschließend angezeigt.
-
-### US-04: Veranstaltung löschen
-
-**Priorität:** Should-have
-
-Als Veranstalter möchte ich meine Veranstaltungen löschen können, damit nicht mehr benötigte Events entfernt werden können.
+Als veranstaltende Person möchte ich ein Konto anlegen und mich damit an- und abmelden, damit ich meine Termine verwalten kann, ohne dass jemand anderes meine Liste sieht.
 
 **Akzeptanzkriterien:**
-- Veranstalter können eigene Veranstaltungen löschen.
-- Vor dem Löschen wird eine Bestätigung verlangt.
-- Gelöschte Veranstaltungen sind nicht mehr öffentlich sichtbar.
 
-### US-05: Für eine Veranstaltung anmelden
+- Registrierung verlangt Name (2–100 Zeichen), eine gültige E-Mail und ein Passwort mit mindestens 10 Zeichen, einem Buchstaben und einer Ziffer.
+- Dieselbe E-Mail kann nicht zweimal registriert werden.
+- Falsches Passwort und unbekannte E-Mail liefern dieselbe Fehlermeldung.
+- Das Passwort wird als bcrypt-Hash gespeichert und erscheint in keiner Antwort.
+- Nach dem Logout gilt die alte Session nicht mehr.
+- Ohne Session sind Anlegen, Bearbeiten, Absagen und die Teilnehmerliste nicht erreichbar.
 
-**Priorität:** Must-have
+Diese Story war im ersten Entwurf widersprüchlich: Login war Must, die Registrierung stand gleichzeitig außerhalb des MVP. Ohne Registrierung oder einen dokumentierten Seed kann niemand den Login vorführen. Die Selbstregistrierung ist deshalb Must.
 
-Als Teilnehmer möchte ich mich für eine Veranstaltung anmelden können, damit ich an dieser teilnehmen kann.
+### US-03 Veranstaltung anlegen
 
-**Akzeptanzkriterien:**
-- Teilnehmer können ihren Namen und ihre E-Mail-Adresse eingeben.
-- Eine Anmeldung ist nur für verfügbare Veranstaltungen möglich.
-- Nach erfolgreicher Anmeldung wird eine Bestätigung angezeigt.
-- Dieselbe E-Mail-Adresse kann sich nicht mehrfach für dasselbe Event anmelden.
+**Priorität:** Must
 
-### US-06: Teilnehmer verwalten
-
-**Priorität:** Must-have
-
-Als Veranstalter möchte ich alle angemeldeten Teilnehmer sehen können, damit ich einen Überblick über meine Veranstaltungen habe.
+Als veranstaltende Person möchte ich eine Veranstaltung mit Titel, Beschreibung, Ort, Art, Beginn, Ende und Platzzahl veröffentlichen, damit sie im Programm erscheint.
 
 **Akzeptanzkriterien:**
-- Veranstalter können die Teilnehmerliste ihrer eigenen Events öffnen.
-- Name und E-Mail-Adresse werden angezeigt.
-- Die aktuelle Anzahl der Anmeldungen ist ersichtlich.
 
-### US-07: Maximale Teilnehmerzahl kontrollieren
+- Pflichtfelder werden serverseitig geprüft.
+- Beginn und Ende sind Zeitpunkte mit Zeitzone. Das Ende liegt nach dem Beginn. Die Dauer ist höchstens 14 Tage. Der Beginn liegt in der Zukunft und höchstens zwei Jahre voraus.
+- Die Platzzahl ist eine ganze Zahl von 1 bis 10 000.
+- Die Art ist eine der festen Kategorien Workshop, Seminar, Treffen, Kultur, Sport, Sonstiges.
+- Nach dem Speichern ist die Veranstaltung öffentlich sichtbar und der anlegenden Person zugeordnet.
 
-**Priorität:** Must-have
+### US-04 Eigene Veranstaltung bearbeiten
 
-Als Veranstalter möchte ich eine maximale Teilnehmerzahl festlegen, damit nicht mehr Personen angemeldet werden, als Plätze verfügbar sind.
+**Priorität:** Must
 
-**Akzeptanzkriterien:**
-- Jedes Event kann eine maximale Teilnehmerzahl besitzen.
-- Die aktuelle Teilnehmerzahl wird berücksichtigt.
-- Bei Erreichen der Kapazität sind keine weiteren Anmeldungen möglich.
-- Das Event wird als ausgebucht gekennzeichnet.
-
-### US-08: Teilnehmer abmelden
-
-**Priorität:** Could-have
-
-Als Teilnehmer möchte ich meine Anmeldung stornieren können, damit ich meinen reservierten Platz freigeben kann.
+Als veranstaltende Person möchte ich eine noch nicht begonnene Veranstaltung ändern, damit korrigierte Angaben im Programm stehen.
 
 **Akzeptanzkriterien:**
-- Eine bestehende Anmeldung kann storniert werden.
-- Der freigegebene Platz wird wieder verfügbar.
-- Die Teilnehmerzahl wird entsprechend aktualisiert.
 
-### US-09: Veranstaltungen suchen und filtern
+- Nur die zuordnende Person kann ändern. Für alle anderen antwortet die Schnittstelle mit 404.
+- Abgesagte Veranstaltungen können nicht geändert werden.
+- Die neue Platzzahl darf nicht unter der Zahl der vorhandenen Anmeldungen liegen.
+- Die Zeitregeln aus US-03 gelten auch für die Änderung.
 
-**Priorität:** Should-have
+### US-05 Veranstaltung absagen
 
-Als Teilnehmer möchte ich Veranstaltungen nach Titel oder Datum suchen und filtern können, damit ich passende Events schneller finde.
+**Priorität:** Must
 
-**Akzeptanzkriterien:**
-- Veranstaltungen können nach Titel gesucht werden.
-- Eine Filterung nach Datum ist möglich.
-- Die Ergebnisliste wird entsprechend aktualisiert.
-
-### US-10: Anmeldebestätigung per E-Mail
-
-**Priorität:** Could-have
-
-Als Teilnehmer möchte ich nach meiner Anmeldung eine Bestätigung per E-Mail erhalten, damit ich meine Teilnahme schriftlich bestätigt bekomme.
+Als veranstaltende Person möchte ich eine Veranstaltung absagen, damit niemand sie weiter buchen kann, der Datensatz aber nachvollziehbar bleibt.
 
 **Akzeptanzkriterien:**
-- Nach erfolgreicher Anmeldung wird eine E-Mail versendet.
-- Die E-Mail enthält den Veranstaltungstitel und das Veranstaltungsdatum.
-- Bei fehlgeschlagenem E-Mail-Versand bleibt die erfolgreiche Anmeldung bestehen.
 
----
+- Eine Absage braucht eine Bestätigung in der Oberfläche.
+- Die Veranstaltung verschwindet aus dem öffentlichen Programm.
+- Neue Anmeldungen werden abgelehnt.
+- Eine zweite Absage ändert nichts mehr und meldet, dass sie bereits abgesagt ist.
+- Die Teilnehmerliste bleibt für die veranstaltende Person lesbar.
+
+Löschen (physisch entfernen) ist kein Must. Eine Absage ist der nachvollziehbare Ersatz.
+
+### US-06 Für eine Veranstaltung anmelden
+
+**Priorität:** Must
+
+Als teilnehmende Person möchte ich mich mit Name und E-Mail anmelden, damit mein Platz ohne eigenes Konto reserviert ist.
+
+**Akzeptanzkriterien:**
+
+- Name und E-Mail sind Pflicht. Die E-Mail wird kleingeschrieben gespeichert.
+- Die Anmeldung ist nur möglich, wenn die Veranstaltung veröffentlicht, noch nicht begonnen und nicht voll ist.
+- Die Oberfläche bestätigt die Anmeldung und nennt die danach freien Plätze.
+- Es wird keine E-Mail versendet.
+
+### US-07 Doppelte Anmeldung verhindern
+
+**Priorität:** Must
+
+Als veranstaltende Person möchte ich, dass dieselbe E-Mail pro Veranstaltung nur einmal vorkommt, damit die Liste keine Doppelten enthält.
+
+**Akzeptanzkriterien:**
+
+- `Anna@Example.com` und `anna@example.com` gelten als dieselbe Adresse.
+- Der zweite Versuch erhält HTTP 409 und den Code `ALREADY_REGISTERED`.
+- In der Datenbank liegt danach genau ein Datensatz.
+- Dieselbe Adresse darf sich für eine andere Veranstaltung anmelden.
+
+### US-08 Platzzahl einhalten
+
+**Priorität:** Must
+
+Als veranstaltende Person möchte ich, dass nicht mehr Personen zugesagt werden, als Plätze vorhanden sind, auch wenn zwei Anmeldungen gleichzeitig eintreffen.
+
+**Akzeptanzkriterien:**
+
+- Bei genau einem freien Platz gelingt eine Anmeldung, die nächste wird mit `EVENT_FULL` abgelehnt.
+- Die Zahl der Zeilen steigt dabei nicht über die Platzzahl.
+- Dieselbe Grenze gilt auch für ein direktes SQL-Insert. Dafür sperrt ein Trigger die Veranstaltungszeile und zählt die Anmeldungen.
+- Die veranstaltende Person kann die Platzzahl nicht unter die schon vorhandenen Anmeldungen senken.
+
+### US-09 Teilnehmerliste sehen
+
+**Priorität:** Must
+
+Als veranstaltende Person möchte ich Name, E-Mail und Anmeldezeitpunkt meiner eigenen Veranstaltung sehen, damit ich weiß, wer kommt.
+
+**Akzeptanzkriterien:**
+
+- Die Liste enthält nur die eigene Veranstaltung.
+- Eine andere veranstaltende Person erhält 404, nicht die Liste.
+- Ohne Session ist die Liste nicht lesbar.
+- Die öffentliche Veranstaltungsseite enthält diese Adressen nicht.
+
+### US-10 Programm durchsuchen
+
+**Priorität:** Should
+
+Als teilnehmende Person möchte ich nach Titel oder Ort suchen und nach Art filtern, damit ich in einem längeren Programm einen Termin finde.
+
+**Akzeptanzkriterien:**
+
+- Die Suche trifft Titel und Ort, unabhängig von Groß- und Kleinschreibung.
+- Die Zeichen `%` und `_` sind wörtlich und keine Platzhalter.
+- Ein unbekannter Kategorie-Wert wird abgelehnt.
+- Die Suche ist im MVP umgesetzt, weil das Programm sonst nur eine unfilterbare Liste wäre. Sie ist kein eigenes Produkt.
+
+### US-11 Anmeldung selbst zurücknehmen
+
+**Priorität:** Could
+
+Als teilnehmende Person möchte ich meine Anmeldung zurücknehmen, damit der Platz wieder frei wird.
+
+Nicht im MVP. Eine spätere Version braucht dafür einen Besitz-Nachweis, sonst kann jede Person fremde Anmeldungen löschen, die sie nur über die E-Mail errät.
+
+### US-12 Bestätigung per E-Mail
+
+**Priorität:** Could
+
+Als teilnehmende Person möchte ich eine Mail mit Titel und Termin bekommen.
+
+Nicht im MVP. Dafür fehlen Absender, Zustellregeln und ein Umgang mit einer Anmeldung, deren Mail nicht ankommt. Die Anmeldung darf an einem Mailfehler nicht scheitern. Das ist eine eigene Entscheidung und kein Nebenprodukt.
 
 ## 2. Funktionale Anforderungen
 
-| ID | Anforderung | Priorität |
-|---|---|---|
-| FR-01 | Das System muss Veranstaltungen erstellen können. | Must |
-| FR-02 | Das System muss Veranstaltungen bearbeiten können. | Must |
-| FR-03 | Das System muss veröffentlichte Events anzeigen. | Must |
-| FR-04 | Das System muss Teilnehmeranmeldungen ermöglichen. | Must |
-| FR-05 | Das System muss doppelte Anmeldungen verhindern. | Must |
-| FR-06 | Das System muss die Teilnehmerzahl kontrollieren. | Must |
-| FR-07 | Das System muss Teilnehmerlisten anzeigen. | Must |
-| FR-08 | Das System soll Veranstaltungen löschen können. | Should |
-| FR-09 | Das System soll eine Suchfunktion anbieten. | Should |
-| FR-10 | Das System könnte eine Abmeldung ermöglichen. | Could |
-| FR-11 | Das System könnte E-Mail-Bestätigungen versenden. | Could |
+| ID | Anforderung | Priorität | Story |
+|---|---|---|---|
+| FR-01 | Veranstalterkonto registrieren, anmelden, abmelden | Must | US-02 |
+| FR-02 | Veranstaltung anlegen | Must | US-03 |
+| FR-03 | Eigene zukünftige Veranstaltung bearbeiten | Must | US-04 |
+| FR-04 | Veranstaltung absagen, ohne sie zu löschen | Must | US-05 |
+| FR-05 | Öffentliches Programm und Detailansicht | Must | US-01 |
+| FR-06 | Gastanmeldung mit Name und E-Mail | Must | US-06 |
+| FR-07 | Eine E-Mail pro Veranstaltung | Must | US-07 |
+| FR-08 | Platzzahl inkl. gleichzeitigem Zugriff | Must | US-08 |
+| FR-09 | Teilnehmerliste nur für die zuordnende Person | Must | US-09 |
+| FR-10 | Suche nach Titel oder Ort, Filter nach Art | Should | US-10 |
+| FR-11 | Selbststorno | Could | US-11 |
+| FR-12 | E-Mail-Versand | Could | US-12 |
 
 ## 3. Nichtfunktionale Anforderungen
 
-### NFR-01: Benutzerfreundlichkeit
+### NFR-01 Bedienbarkeit
 
-Die Benutzeroberfläche muss verständlich und intuitiv bedienbar sein.
+Eine Person, die das Programm zum ersten Mal sieht, findet das Anmeldeformular einer buchbaren Veranstaltung ohne Anleitung.
 
-**Messbares Kriterium:** Ein neuer Benutzer soll eine Anmeldung ohne zusätzliche Anleitung innerhalb von zwei Minuten durchführen können.
+**Prüfbar:** Im Browser ist das Formular auf der Detailseite einer buchbaren Veranstaltung ohne weiteren Navigationsschritt erreichbar. Pflichtfelder haben Beschriftungen.
 
-### NFR-02: Performance
+### NFR-02 Antwortzeit
 
-Die Plattform soll schnell auf Benutzeraktionen reagieren.
+Die öffentlichen Leseendpunkte antworten unter lokaler Last in unter zwei Sekunden.
 
-**Messbares Kriterium:** Die wichtigsten Seiten sollen unter normalen Testbedingungen innerhalb von maximal zwei Sekunden geladen werden.
+**Prüfbar:** `GET /api/v1/events` und `GET /api/v1/events/:id` gegen die lokale Datenbank. Das ist eine Obergrenze für die Demo, keine Lastzusage für tausende gleichzeitige Personen.
 
-### NFR-03: Sicherheit und Datenschutz
+### NFR-03 Vertraulichkeit und Integrität
 
-Personenbezogene Daten müssen vor unberechtigtem Zugriff geschützt werden.
+Personenbezogene Daten sind nur für die berechtigte Rolle lesbar, Eingaben werden serverseitig geprüft, Passwörter liegen nicht im Klartext.
 
-**Messbare Kriterien:**
-- Passwörter dürfen nicht im Klartext gespeichert werden, falls Benutzerkonten implementiert werden.
-- Teilnehmerdaten dürfen nur berechtigten Veranstaltern zugänglich sein.
-- Eingaben müssen serverseitig validiert werden.
-- Die Verarbeitung personenbezogener Daten muss datenschutzkonform erfolgen.
+**Prüfbar:**
 
-### NFR-04: Kompatibilität
+- Keine API-Antwort enthält `password_hash` oder einen bcrypt-Präfix.
+- `GET /api/v1/events/:id/registrations` ohne Session liefert 401, mit fremder Session 404.
+- Die öffentliche Darstellung enthält keine Gast-E-Mails.
+- Ungültige Körper liefern 400, bevor etwas geschrieben wird.
+- Die Platzgrenze gilt auch bei einem Insert, das die Service-Schicht umgeht.
 
-Die Anwendung soll auf aktuellen Versionen von Chrome, Firefox und Edge funktionieren.
+### NFR-04 Wartbarkeit
 
-### NFR-05: Wartbarkeit
+Fachregeln sind ohne HTTP und ohne Datenbank testbar. Die HTTP-Schicht ruft Anwendungsfälle auf und enthält keine SQL-Zeichenfolgen.
 
-Der Quellcode soll modular aufgebaut und nachvollziehbar dokumentiert sein.
+**Prüfbar:** `src/domain` importiert weder `next` noch `pg`. Die Tests in `tests/domain.test.ts` laufen ohne laufenden Server.
 
-## 4. Priorisierung
+## 4. Geschäftsregeln
 
-### Must-have
-- Events anzeigen und erstellen
-- Events bearbeiten
-- Teilnehmer anmelden
-- Teilnehmerlisten anzeigen
-- Maximale Teilnehmerzahl kontrollieren
-- Doppelte Anmeldungen verhindern
+1. Eine E-Mail wird vor dem Vergleich kleingeschrieben und am Rand beschnitten.
+2. Pro Veranstaltung existiert höchstens eine Anmeldung je E-Mail.
+3. Die Zahl der Anmeldungen ist nie größer als die Platzzahl.
+4. Nur veröffentlichte, noch nicht begonnene, nicht volle Veranstaltungen sind buchbar.
+5. Eine Absage ist endgültig. Der Datensatz bleibt.
+6. Nur die zuordnende Person liest die Liste und ändert den Termin.
+7. Zeiten in der Oberfläche sind Europe/Vienna. Die API speichert Zeitpunkte mit Offset.
+8. Eine Veranstaltung dauert höchstens 14 Tage.
 
-### Should-have
-- Events löschen
-- Veranstaltungen suchen und filtern
+## 5. Widersprüche, die diese Fassung auflöst
 
-### Could-have
-- Teilnehmer können sich abmelden
-- Automatische E-Mail-Bestätigungen
-
-## 5. Geschäftsregeln
-
-- Eine Veranstaltung muss ein gültiges Datum besitzen.
-- Die maximale Teilnehmerzahl muss größer als null sein.
-- Die Anzahl bestätigter Anmeldungen darf die maximale Teilnehmerzahl nicht überschreiten.
-- Eine E-Mail-Adresse darf pro Veranstaltung nur einmal angemeldet sein.
-- Nur berechtigte Veranstalter dürfen ihre Veranstaltungen verwalten.
-- Vergangene Veranstaltungen können nicht mehr gebucht werden.
+| Früher | Problem | Entscheidung |
+|---|---|---|
+| EventFlow und CatchUp | Zwei Namen in den Dokumenten | CatchUp |
+| Login Must, Registrierung außerhalb | Der Login ist nicht vorführbar | Registrierung ist Must |
+| Status `active` im Code, `published` im Modell | Dieselbe Sache, zwei Wörter | `published` und `cancelled` |
+| Globale Tabelle `participants` mit eindeutiger E-Mail | Verhindert nicht zuverlässig die Doppelanmeldung eines Termins und koppelt unverbundene Termine | E-Mail steht an der Anmeldung, eindeutig pro Termin |
+| Nutzer mit Rollen | Teilnehmende haben kein Konto | Getrennte Veranstalterkonten und Gastanmeldungen |
+| Löschen als Should, Absage nirgends | Ein fehlerhafter Termin muss stoppbar sein | Absage ist Must, Löschen entfällt |

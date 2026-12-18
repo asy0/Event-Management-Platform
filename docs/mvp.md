@@ -1,132 +1,61 @@
 # MVP – CatchUp
-## 1. Ziel des MVP
 
-Das MVP soll eine funktionsfähige Webanwendung bereitstellen, mit der Veranstalter Events verwalten und Teilnehmer sich für Veranstaltungen anmelden können.
+Stand: 18.12.2026.
 
-Der wichtigste demonstrierbare Anwendungsfall ist:
+## 1. Der eine Ablauf
 
-Ein Veranstalter erstellt eine Veranstaltung. Ein Teilnehmer sieht diese Veranstaltung, meldet sich an und wird anschließend in der Teilnehmerliste des Veranstalters angezeigt.
+Eine veranstaltende Person legt ein Konto an, veröffentlicht einen Workshop und sieht danach die Person in der Liste, die sich mit Name und E-Mail angemeldet hat. Eine zweite Anmeldung mit derselben Adresse scheitert. Eine Anmeldung über die Platzzahl hinaus scheitert, auch als direktes SQL.
 
-## 2. Enthaltene Funktionen
+Das ist der vollständige, vorführbare Anwendungsfall. Alles im MVP dient diesem Ablauf oder verhindert, dass er falsch wird.
 
-### 2.1 Veranstalterbereich
+## 2. Enthalten (MVP-Kern)
 
-- Veranstalter können sich anmelden.
-- Veranstalter können neue Veranstaltungen erstellen.
-- Veranstalter können eigene Veranstaltungen bearbeiten.
-- Veranstalter können ihre Veranstaltungen auflisten.
-- Veranstalter können Teilnehmerlisten einsehen.
-
-### 2.2 Teilnehmerbereich
-
-- Teilnehmer können veröffentlichte Veranstaltungen ansehen.
-- Teilnehmer können die Details einer Veranstaltung öffnen.
-- Teilnehmer können sich mit Name und E-Mail-Adresse anmelden.
-- Teilnehmer erhalten eine Bestätigung auf der Webseite.
-
-### 2.3 Anmeldungsverwaltung
-
-- Das System speichert jede Anmeldung.
-- Doppelte Anmeldungen werden verhindert.
-- Die maximale Teilnehmerzahl wird berücksichtigt.
-- Ausgebuchte Veranstaltungen werden entsprechend gekennzeichnet.
-
-## 3. Nicht im MVP enthalten
-
-Folgende Funktionen werden bewusst auf spätere Versionen verschoben:
-
-- Online-Zahlungen und Ticketverkauf
-- QR-Code-Tickets
-- Check-in-System für Veranstaltungen
-- Automatische E-Mail-Bestätigungen
-- Teilnehmer können ihre Anmeldung selbst stornieren
-- Erweiterte Such- und Filterfunktionen
-- Statistiken und Diagramme
-- Mehrsprachigkeit
-- Mobile App
-- Mehrere Rollen und komplexe Berechtigungssysteme
-
-## 4. Priorisierung
-
-| Funktion | Priorität | MVP |
+| Fähigkeit | Story | Im MVP |
 |---|---|---|
-| Veranstalter-Login | Must | Ja |
-| Event erstellen | Must | Ja |
-| Event bearbeiten | Must | Ja |
-| Events anzeigen | Must | Ja |
-| Teilnehmer anmelden | Must | Ja |
-| Teilnehmerliste | Must | Ja |
-| Kapazitätskontrolle | Must | Ja |
-| Doppelte Anmeldungen verhindern | Must | Ja |
-| Event löschen | Should | Nein |
-| Events suchen und filtern | Should | Nein |
-| Teilnehmer abmelden | Could | Nein |
-| E-Mail-Bestätigung | Could | Nein |
+| Konto, Login, Logout | US-02 | ja |
+| Veranstaltung anlegen | US-03 | ja |
+| Zukünftige eigene Veranstaltung bearbeiten | US-04 | ja |
+| Absagen, Datensatz behalten | US-05 | ja |
+| Programm und Detail, volle Termine bleiben sichtbar | US-01 | ja |
+| Gastanmeldung | US-06 | ja |
+| Eine E-Mail pro Termin | US-07 | ja |
+| Platzgrenze inklusive Trigger | US-08 | ja |
+| Liste nur für die zuordnende Person | US-09 | ja |
+| Suche nach Titel oder Ort, Filter nach Art | US-10 | ja, Should |
+| Merkliste im Browser, ohne Konto | — | ja |
+| Teilen, Weg, Anmeldeschluss, eine Frage, nur mit Link | — | ja |
+| Platz nachtragen oder freigeben, Notiz, Türliste, Nachweis-Karte | — | ja |
+| Preis und Homepage-Link | — | ja |
 
-## 5. Vollständiger MVP-Anwendungsfall
+Die Suche ist die einzige Should-Funktion im MVP-Kern. Ohne sie ist das Programm ab einer Handvoll Termine nur noch eine Liste zum Durchscrollen. Sie hat keine eigene Infrastruktur.
 
-### Szenario: Anmeldung zu einem Workshop
+## 3. Danach gebaut (über den Kern hinaus)
 
-1. Der Veranstalter meldet sich in der Plattform an.
-2. Der Veranstalter erstellt einen Workshop.
-3. Er gibt Titel, Beschreibung, Datum, Uhrzeit, Ort und maximale Teilnehmerzahl ein.
-4. Das Event wird veröffentlicht.
-5. Ein Teilnehmer öffnet die öffentliche Eventübersicht.
-6. Der Teilnehmer wählt den Workshop aus.
-7. Er gibt seinen Namen und seine E-Mail-Adresse ein.
-8. Das System überprüft die Angaben und die verfügbaren Plätze.
-9. Die Anmeldung wird gespeichert.
-10. Der Veranstalter kann den Teilnehmer in seiner Teilnehmerliste sehen.
+Diese Funktionen sind im Code und in den Migrationen, ändern aber den vorführbaren Kernablauf nicht. Sie sind Erweiterungen nach dem MVP-Schnitt aus Phase 1:
 
-**Ergebnis:** Der gesamte Anmeldeprozess funktioniert ohne manuelle Verwaltung über Excel oder E-Mail.
+| Fähigkeit | Hinweis |
+|---|---|
+| Veranstalterprofil (Bio, Website) | `007_organizer_profile.sql`, Dashboard „Profil“ |
+| Avatar am Konto | `009_organizer_avatar.sql` |
+| Veranstalter folgen | Nur mit Session; Nav „Folgen“ und `/folgt` verlangen Login. Sync Browser ↔ Konto. `008_organizer_follows.sql` |
+| Merkliste-Filter und ICS für Angemeldete | Monat, Kategorie, „nur noch frei“, Kalender-Export; Likes bleiben im Browser |
 
-## 6. Technische Abgrenzung
+## 4. Nicht enthalten
 
-Für das MVP wird eine einfache Webanwendung mit einer zentralen Datenbank entwickelt.
+| Fähigkeit | Warum nicht jetzt |
+|---|---|
+| Physisches Löschen | Absage ist nachvollziehbar. Löschen würde Listen und den Hinweis „abgesagt“ zerstören. |
+| Selbststorno | Die E-Mail allein beweist nicht, dass die anfragende Person die Anmeldung besitzt. |
+| E-Mail-Versand | Braucht Absender, Zustellung und die Regel, dass die Anmeldung auch ohne Mail gilt. |
+| Zahlung, Ticket, QR, Check-in | Anderes Produkt. |
+| Teilnehmerkonten und Rollen | Widerspricht der Gastanmeldung. |
+| Entwürfe | Anlegen veröffentlicht. Ein Entwurf wäre ein zweiter Status ohne Nutzer im MVP. |
+| Mehrsprachigkeit, native App | Die Oberfläche ist Deutsch, die Zeiten Europe/Vienna. |
 
-Die Anwendung benötigt mindestens folgende Datenbereiche:
+## 5. Erfolg
 
-### Event
-- ID
-- Titel
-- Beschreibung
-- Datum
-- Uhrzeit
-- Ort
-- Maximale Teilnehmerzahl
-- Veranstalter-ID
+Das MVP ist erfüllt, wenn die Kriterien in [requirements.md](requirements.md) für US-01 bis US-09 in der laufenden Anwendung und in `npm test` nachvollziehbar sind. US-10 ist zusätzlich umgesetzt und mitgetestet.
 
-### Teilnehmer
-- ID
-- Name
-- E-Mail-Adresse
+## 6. Später
 
-### Anmeldung
-- ID
-- Event-ID
-- Teilnehmer-ID
-- Anmeldedatum
-- Status
-
-### Veranstalter
-- ID
-- Name
-- E-Mail-Adresse
-- Passwort-Hash
-
-## 7. Erfolgskriterien
-
-Das MVP gilt als erfolgreich umgesetzt, wenn:
-
-- Ein Veranstalter sich anmelden kann.
-- Ein Veranstalter ein Event erstellen kann.
-- Ein Teilnehmer das Event sehen kann.
-- Ein Teilnehmer sich erfolgreich anmelden kann.
-- Die Anmeldung in der Datenbank gespeichert wird.
-- Der Veranstalter die Anmeldung sehen kann.
-- Keine Anmeldung über die maximale Teilnehmerzahl hinaus möglich ist.
-- Doppelte Anmeldungen verhindert werden.
-
-## 8. Mögliche Erweiterungen nach dem MVP
-
-In späteren Entwicklungsphasen können E-Mail-Benachrichtigungen, Suchfunktionen, QR-Code-Tickets und Statistiken ergänzt werden.
+Ein Storno mit eigenem Nachweis, Mailversand, der die Anmeldung nicht zurückrollt, und ein Check-in sind weitere Erweiterungen. Sie bekommen eigene Migrationen. Das erste Schema wird dafür nicht umgebaut.
