@@ -1,0 +1,85 @@
+# Testen – CatchUp
+
+Stand: 18.12.2026.
+
+## 1. Strategie
+
+Getestet wird gegen die Akzeptanzkriterien aus [requirements.md](requirements.md), nicht gegen die Zeilen, die zufällig schon da sind.
+
+| Ebene | Was | Wo |
+|---|---|---|
+| Unit | Zeitregeln, Passwort, E-Mail, Buchungsentscheidung, Sitzplätze, Like-Muster, Umrechnung Europe/Vienna, Avatare | `tests/domain.test.ts` |
+| Unit | Merkliste (Like, Gruppen, Monatsfilter) | `tests/likes.test.ts` |
+| Unit | Folgen (Toggle, neue Termine, Merge Browser/Konto) | `tests/follows.test.ts` |
+| Integration, ein Ablauf | Konto, Veranstaltung, öffentliche Liste ohne E-Mails, Anmeldung, Dublette, Liste nur mit Session, Logout, erneuter Login | `tests/mvp-flow.test.ts` |
+| Integration, Grenzen | Falsches und unbekanntes Passwort mit demselben Text, Cross-Site, anonymer Schreibzugriff, genau voll, fremde Liste, zu kleine Platzzahl, Absage, wörtliche Suche nach `%` und `_` | `tests/rules.test.ts` |
+| Datenbank am Service vorbei | Insert über die Platzzahl, Update unter die Liste | zweiter Test in `tests/mvp-flow.test.ts` |
+
+Die Oberfläche ist nicht Teil der Coverage-Zahl. Sie wurde im Browser geprüft: Programm, Suche, leere Suche, Anmeldung, volle Veranstaltung, Login, Liste, Dublette, Validierung, schmale Breite, Merkliste-Filter, Folgen (Login-Pflicht).
+
+**NFR-01 (Bedienbarkeit):** Im Browser ist das Anmeldeformular auf der Detailseite einer buchbaren Veranstaltung ohne weiteren Navigationsschritt erreichbar; Pflichtfelder haben Beschriftungen.
+
+**NFR-02 (Antwortzeit):** `GET /api/v1/events` und `GET /api/v1/events/:id` antworten lokal unter zwei Sekunden (Obergrenze für die Demo).
+
+Werkzeug ist Vitest 3. Die Testdatenbank ist PGlite im Speicher (`CATCHUP_DB=memory`). Jeder Test leert die Tabellen. Nichts davon braucht einen bestimmten Rechner oder eine laufende PostgreSQL-Installation. `npm test` reicht.
+
+## 2. Rückverfolgbarkeit
+
+Jeder Must-Fall hat mindestens einen Test, der den Zustand prüft und nicht nur den Aufruf.
+
+| Story | Test |
+|---|---|
+| US-01 Programm, voll bleibt sichtbar | `fills the last seat, then rejects the next guest without adding a row` prüft `bookable: false` und `seatsRemaining: 0` am Detail. `downloads the participant list as csv and the public event as a calendar file` prüft die ICS-Datei und `404` nach der Absage |
+| US-02 Konto, Login, Logout | `lets an organizer publish a workshop and see the guest afterwards`; `uses the same login error for an unknown address and a wrong password` |
+| US-03 Anlegen | derselbe Ablauf-Test, öffentliche Liste ohne E-Mail |
+| US-04 Bearbeiten, fremd ist 404 | `hides another organizer's list and refuses their edit` |
+| US-05 Absage | `stops bookings after a cancellation and drops the event from the catalog` |
+| US-06 Anmeldung | Ablauf-Test, `seatsRemaining` nach der ersten Anmeldung |
+| US-07 eine E-Mail | Ablauf-Test, zweite Adresse in anderer Schreibweise, Zählung bleibt 1 |
+| US-08 Platzzahl | `fills the last seat…` und `stops a raw insert past capacity and a capacity cut below the list` |
+| US-09 Liste nur Eigentümer | `hides another organizer's list…`, 404, Titel unverändert. Dieselbe Datei prüft CSV: Eigentümer `200` mit der E-Mail, anonym `401`, fremd `404`, nach der Absage bleibt die Datei |
+| US-10 Suche | `treats percent and underscore as literal search text` |
+| NFR-03 Passwort nicht in der Antwort | Ablauf-Test, Körper enthält weder `password_hash` noch `$2` |
+| NFR-04 Regeln ohne Datenbank | `tests/domain.test.ts` |
+
+US-11 und US-12 haben keine Tests. Sie sind Could und nicht gebaut. Ein Test dafür wäre ein Test auf eine Funktion, die es nicht geben soll.
+
+## 3. Was die Tests absichtlich nicht nur „ausführen“
+
+- Eine volle Veranstaltung: Status 409, Code `EVENT_FULL`, die Zeilenzahl bleibt auf der Platzzahl, `seatsRemaining` der erfolgreichen letzten Anmeldung ist 0.
+- Dublette: auch bei anderer Großschreibung, und die Zählung bleibt 1.
+- Fremdes Bearbeiten: 404, der Titel bleibt der gesetzte.
+- Suche: `q=%` findet „100% Laut“ und nicht alle Titel. `q=___` findet nichts.
+- Passwort: die Antwort enthält weder `password_hash` noch `$2`.
+
+Ein Test, der nur prüft, dass der Handler keinen 500 wirft, steht nicht im Repository. So ein Test hatte die volle Veranstaltung ursprünglich als Erfolg durchgehen lassen können.
+
+## 4. Metrik
+
+`npm run test:coverage` am 18.12.2026, **44 Tests**, alle grün. Gemessen sind `src/domain`, `src/services`, `src/lib` (ohne den Entwicklungs-Seed) und `src/app/api`.
+
+| | Anweisungen | Zweige | Funktionen | Zeilen |
+|---|---:|---:|---:|---:|
+| Gesamt dieser Menge | 70,19 % | 73,78 % | 86,20 % | 70,19 % |
+| Buchungsregeln `registration.ts` | 95,23 % | 93,10 % | 100 % | 95,23 % |
+| Auth-Routen Login, Logout, Register | 100 % | 100 % | 100 % | 100 % |
+| Domain-Likes `likes.ts` | 100 % | 80,39 % | 100 % | 100 % |
+
+Die Zahl ist nicht die Qualität. Gegenüber früheren Läufen (~79 %) ist die Gesamtzahl gesunken, weil neue Module dazukamen, die noch keine HTTP-Tests haben: `follow-service`, `organizer-service` (Profil), `GET/PUT /me/follows`, `GET/PATCH /me`. Die Must-Regeln (Anmeldung, Kapazität, Auth, Eigentümer-Liste) bleiben hoch abgedeckt. Die Domain-Regeln für Folgen und Merkliste sind unit-getestet.
+
+`health` liegt bei 0, weil kein Test `select 1` aufruft. Der Endpunkt wurde beim Start geprüft und antwortet `{"status":"ok"}`. Ungenutzte Zweige in `mapDbError` sind die Datenbankfehler, die der Service schon vorher in eigene Fehler übersetzt. Der Trigger-Test sieht die Meldung `EVENT_FULL` direkt.
+
+Niedrige Coverage an der Oberfläche wäre leicht zu erhöhen und würde nichts über die Platzregel sagen. Deshalb ist die Oberfläche nicht in der Zahl.
+
+## 5. Fehler, die beim Testen aufgefallen sind
+
+| Beobachtung | Ursache | Änderung |
+|---|---|---|
+| Ein Test erwartete nach einem abgelehnten Bearbeiten den Titel „Keramik am Abend“ | Der Test hatte den Titel selbst auf „Geschlossen“ gesetzt und dann den Standardwert geprüft | Assertion korrigiert, Code nicht |
+| Nach der Anmeldung standen zwei verschiedene Platzzahlen in derselben Karte | Die Bestätigung kam aus der Antwort, der Balken noch aus dem vorherigen Rendern | Die Karte setzt die Zahl aus der Antwort |
+| „Please lengthen this text…“ an einem deutschen Formular | Der Browsertext hängt an der Sprache des Browsers | `setCustomValidity` mit deutschen Sätzen |
+| `taken > capacity` im ersten Trigger-Entwurf | Die neue Zeile ist im `before insert` noch nicht gezählt | Bedingung `>=`, abgesichert durch den SQL-Test |
+
+## 6. Review
+
+Der systematische Review, inklusive eines verworfenen AI-Fundes, steht in [review.md](review.md).
