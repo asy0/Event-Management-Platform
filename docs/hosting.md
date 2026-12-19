@@ -50,11 +50,16 @@ Workers + OpenNext waren ausprobiert ([adr/0006](adr/0006-cloudflare-workers.md)
 
 ## 3. Andere Möglichkeiten
 
+Kostenstand grob, Stand 18.12.2026 (Listenpreise der Free-/Einstiegstarife; ohne Steuern, ohne Überschreitung der Limits):
+
 | | Vercel + Neon | Hetzner Cloud | Cloudflare Workers |
 |---|---|---|---|
 | Aufwand | Gering | VM pflegen | OpenNext + Wrangler |
 | Passend für | Gruppen-Demo, Abgabe | Längerer Pilot in der EU | Optional, wenn Wrangler klappt |
 | Postgres | Neon (extern) | Auf der VM | Neon + Secret |
+| Kosten (Einstieg) | ca. 0 €/Monat (Vercel Hobby + Neon Free) | ab ca. 4–5 €/Monat für eine kleine CX-VM zuzüglich Speicher | ca. 0 €/Monat im Free-Tier; Postgres weiter über Neon Free bzw. bezahlt |
+
+Für Demo und Abgabe reicht der kostenlose Einstieg. Sobald echte Anmeldedaten dauerhaft laufen, Limits und Verträge der Anbieter prüfen – Free-Tiers drosseln Compute und Speicher.
 
 ## 4. Was der Betrieb trotzdem braucht
 
@@ -71,5 +76,3 @@ Workers + OpenNext waren ausprobiert ([adr/0006](adr/0006-cloudflare-workers.md)
 | `npm run build` | Next.js Production Build |
 | `npm run migrate` | Schema gegen `DATABASE_URL` (Neon) |
 | `npx vercel --prod` | Online-Deploy (empfohlen) |
-
-Docker bleibt: `docker compose up --build` mit `POSTGRES_PASSWORD`, Migrate beim Container-Start.

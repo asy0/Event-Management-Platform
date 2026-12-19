@@ -139,9 +139,12 @@ export function GuestForm({
           <ShareEvent title={title} path={`/events/${eventId}`} label="Termin weitergeben" />
         </div>
       ) : waiting ? (
-        <div className="grid gap-3" role="status">
-          <p className="font-heading text-3xl tracking-tight">Warteliste</p>
-          <p className="text-sm leading-6">
+        <div
+          className="grid gap-3"
+          role="status"
+        >
+          <p className="font-heading text-3xl tracking-tight text-[oklch(0.42_0.1_75)]">Warteliste</p>
+          <p className="text-sm leading-6 text-[oklch(0.38_0.06_75)]">
             {name.trim()}, du stehst auf der Warteliste. Wird ein Platz frei, rückst du in der
             Reihenfolge nach.
           </p>
@@ -210,7 +213,7 @@ export function GuestForm({
             type="submit"
             size="lg"
             disabled={pending}
-            className="h-12 rounded-xl bg-ketchup text-base text-white hover:bg-ketchup-deep"
+            className="h-12 rounded-full bg-ketchup text-base text-white hover:bg-ketchup-deep"
           >
             {pending ? "Wird gespeichert…" : waitlistOpen ? "Auf die Warteliste" : "Platz zusagen"}
           </Button>
@@ -228,7 +231,7 @@ export function GuestForm({
         </p>
       )}
       {!done ? (
-        <div className="grid gap-4 border-t border-border pt-4">
+        <div className="grid gap-3 border-t border-border pt-4">
           <form
             className="grid gap-2"
             onSubmit={(event) => {
@@ -236,7 +239,9 @@ export function GuestForm({
               void leave("registration");
             }}
           >
-            <Label htmlFor="leave-email">Angemeldet und doch verhindert?</Label>
+            <Label htmlFor="leave-email" className="text-[oklch(0.35_0.08_145)]">
+              Angemeldet und doch verhindert?
+            </Label>
             <Input
               id="leave-email"
               type="email"
@@ -246,7 +251,11 @@ export function GuestForm({
               onChange={(event) => setLeaveEmail(event.target.value)}
               className="h-11 rounded-xl"
             />
-            <Button type="submit" variant="outline" disabled={pending} className="h-10 w-fit px-4">
+            <Button
+              type="submit"
+              disabled={pending}
+              className="h-10 w-fit rounded-full bg-[oklch(0.55_0.15_145)] px-4 text-white hover:bg-[oklch(0.48_0.14_145)]"
+            >
               Platz freigeben
             </Button>
           </form>
@@ -258,7 +267,9 @@ export function GuestForm({
                 void leave("waitlist");
               }}
             >
-              <Label htmlFor="leave-wait-email">Von der Warteliste nehmen</Label>
+              <Label htmlFor="leave-wait-email" className="text-ketchup-deep">
+                Von der Warteliste nehmen
+              </Label>
               <Input
                 id="leave-wait-email"
                 type="email"
@@ -268,7 +279,11 @@ export function GuestForm({
                 onChange={(event) => setLeaveEmail(event.target.value)}
                 className="h-11 rounded-xl"
               />
-              <Button type="submit" variant="outline" disabled={pending} className="h-10 w-fit px-4">
+              <Button
+                type="submit"
+                disabled={pending}
+                className="h-10 w-fit rounded-full bg-ketchup px-4 text-white hover:bg-ketchup-deep"
+              >
                 Warteliste verlassen
               </Button>
             </form>

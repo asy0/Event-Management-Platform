@@ -72,6 +72,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
           </p>
         </div>
         <h1 className="font-heading text-4xl font-bold tracking-tight sm:text-5xl">{event.title}</h1>
+        <p className="max-w-2xl text-base leading-7 whitespace-pre-wrap">{event.description}</p>
         {event.unlisted ? (
           <p className="text-sm text-muted-foreground">Dieser Termin steht nicht im öffentlichen Programm.</p>
         ) : null}
@@ -116,7 +117,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
             rel="noreferrer"
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
-              "h-10 border-border bg-stone px-4 text-ketchup-deep hover:bg-stone",
+              "h-10 rounded-full border-border bg-stone px-4 text-ketchup-deep hover:bg-stone",
             )}
           >
             <MapPin className="size-4" />
@@ -127,22 +128,21 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
               href={event.infoUrl}
               target="_blank"
               rel="noreferrer"
-              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 px-4")}
+              className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-full px-4")}
             >
               <ExternalLink className="size-4" />
               Seite von {event.organizerName}
             </a>
           ) : null}
-          <ShareEvent title={event.title} path={`/events/${event.id}`} />
+          <ShareEvent title={event.title} path={`/events/${event.id}`} className="rounded-full" />
           <a
             href={`/api/v1/events/${event.id}/calendar`}
-            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 px-4")}
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-10 rounded-full px-4")}
           >
             <CalendarPlus className="size-4" />
             Zum Kalender hinzufügen
           </a>
         </div>
-        <p className="max-w-2xl text-base leading-7 whitespace-pre-wrap">{event.description}</p>
       </div>
       <Card
         id="anmeldung"

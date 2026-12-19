@@ -19,7 +19,7 @@ export async function AccountNav() {
           href="/login"
           className={cn(
             buttonVariants({ variant: "ghost", size: "lg" }),
-            "h-10 px-2.5 text-sm sm:h-11 sm:px-4 sm:text-base",
+            "h-10 rounded-full px-2.5 text-sm sm:h-11 sm:px-4 sm:text-base",
           )}
         >
           Anmelden
@@ -28,7 +28,7 @@ export async function AccountNav() {
           href="/register"
           className={cn(
             buttonVariants({ size: "lg" }),
-            "h-10 px-3 text-sm sm:h-11 sm:px-5 sm:text-base",
+            "h-10 rounded-full px-3 text-sm sm:h-11 sm:px-5 sm:text-base",
           )}
         >
           <span className="sm:hidden">Anlegen</span>
