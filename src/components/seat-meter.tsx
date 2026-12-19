@@ -2,19 +2,19 @@ import { seatsLabel, seatTone } from "@/domain/registration";
 
 const TONE = {
   open: {
-    track: "bg-stone",
-    fill: "bg-ink",
-    text: "text-ink",
+    track: "bg-[oklch(0.93_0.05_145)]",
+    fill: "bg-[oklch(0.62_0.17_145)]",
+    text: "text-[oklch(0.4_0.12_145)]",
   },
   tight: {
-    track: "bg-stone",
-    fill: "bg-ketchup",
-    text: "text-ketchup-deep",
+    track: "bg-[oklch(0.94_0.06_95)]",
+    fill: "bg-[oklch(0.78_0.16_85)]",
+    text: "text-[oklch(0.46_0.12_75)]",
   },
   full: {
-    track: "bg-stone",
-    fill: "bg-ketchup-deep",
-    text: "text-ketchup-deep",
+    track: "bg-[oklch(0.93_0.04_27)]",
+    fill: "bg-[oklch(0.55_0.2_27)]",
+    text: "text-[oklch(0.46_0.16_27)]",
   },
 } as const;
 
