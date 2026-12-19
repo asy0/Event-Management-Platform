@@ -7,7 +7,10 @@ import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/domain/categories"
 import { eventsCalendar } from "@/domain/export";
 import {
   groupSaved,
+  listSavedDays,
   listSavedMonths,
+  savedDayKey,
+  savedDayLabel,
   savedMonthKey,
   savedMonthLabel,
   toggleLike,
@@ -29,6 +32,7 @@ export function MerklisteShell({ loggedIn }: { loggedIn: boolean }) {
   const [live, setLive] = useState<PublicEvent[] | null>(null);
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState<string>("all");
+  const [day, setDay] = useState<string>("all");
   const [category, setCategory] = useState<Category | "all">("all");
   const [seatFilter, setSeatFilter] = useState<SeatFilter>("all");
 
@@ -50,6 +54,7 @@ export function MerklisteShell({ loggedIn }: { loggedIn: boolean }) {
   }, [likes.length]);
 
   const months = useMemo(() => listSavedMonths(likes), [likes]);
+  const days = useMemo(() => listSavedDays(likes, month), [likes, month]);
   const categoriesInList = useMemo(() => {
     const present = new Set(likes.map((item) => item.category));
     return CATEGORIES.filter((item) => present.has(item));
@@ -58,17 +63,21 @@ export function MerklisteShell({ loggedIn }: { loggedIn: boolean }) {
   const filtered = useMemo(() => {
     return likes
       .filter((item) => (month === "all" ? true : savedMonthKey(item.startsAt) === month))
+      .filter((item) => (day === "all" ? true : savedDayKey(item.startsAt) === day))
       .filter((item) => (category === "all" ? true : item.category === category))
       .slice()
       .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
-  }, [likes, month, category]);
+  }, [likes, month, day, category]);
 
   const byId = new Map((live ?? []).map((event) => [event.id, event]));
   const groups = groupSaved(filtered, live ? byId : null);
   const pending = live === null;
   const showGrouped = seatFilter === "all";
   const activeCount =
-    (month !== "all" ? 1 : 0) + (category !== "all" ? 1 : 0) + (seatFilter === "open" ? 1 : 0);
+    (month !== "all" ? 1 : 0) +
+    (day !== "all" ? 1 : 0) +
+    (category !== "all" ? 1 : 0) +
+    (seatFilter === "open" ? 1 : 0);
 
   function downloadCalendar() {
     const events = groups.open.map((item) => ({
@@ -91,6 +100,7 @@ export function MerklisteShell({ loggedIn }: { loggedIn: boolean }) {
 
   function resetFilters() {
     setMonth("all");
+    setDay("all");
     setCategory("all");
     setSeatFilter("all");
   }
@@ -185,7 +195,10 @@ export function MerklisteShell({ loggedIn }: { loggedIn: boolean }) {
                 <MerkChip
                   tone="month"
                   active={month === "all"}
-                  onClick={() => setMonth("all")}
+                  onClick={() => {
+                    setMonth("all");
+                    setDay("all");
+                  }}
                   label="Alle"
                 />
                 {months.map((key) => (
@@ -193,8 +206,34 @@ export function MerklisteShell({ loggedIn }: { loggedIn: boolean }) {
                     key={key}
                     tone="month"
                     active={month === key}
-                    onClick={() => setMonth(key)}
+                    onClick={() => {
+                      setMonth(key);
+                      setDay("all");
+                    }}
                     label={savedMonthLabel(key)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                Tag
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <MerkChip
+                  tone="month"
+                  active={day === "all"}
+                  onClick={() => setDay("all")}
+                  label="Alle"
+                />
+                {days.map((key) => (
+                  <MerkChip
+                    key={key}
+                    tone="month"
+                    active={day === key}
+                    onClick={() => setDay(key)}
+                    label={savedDayLabel(key)}
                   />
                 ))}
               </div>
@@ -231,7 +270,9 @@ export function MerklisteShell({ loggedIn }: { loggedIn: boolean }) {
               ? "Kein gemerkter Termin passt zu diesem Filter."
               : `${filtered.length} ${filtered.length === 1 ? "Termin" : "Termine"}${
                   month !== "all" ? ` in ${savedMonthLabel(month)}` : ""
-                }${category !== "all" ? ` · ${CATEGORY_LABELS[category]}` : ""}.`}
+                }${day !== "all" ? ` · ${savedDayLabel(day)}` : ""}${
+                  category !== "all" ? ` · ${CATEGORY_LABELS[category]}` : ""
+                }.`}
           </p>
         </div>
       ) : null}
@@ -260,7 +301,7 @@ export function MerklisteShell({ loggedIn }: { loggedIn: boolean }) {
           />
           <SavedSection
             title="Ausgebucht"
-            hint="Voll. Einschreiben geht nicht mehr."
+            hint="Voll. Auf der Terminseite kannst du dich auf die Warteliste setzen."
             items={groups.full}
             byId={byId}
             pending={false}

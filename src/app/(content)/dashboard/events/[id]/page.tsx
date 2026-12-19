@@ -16,7 +16,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 import { sql } from "@/lib/db";
 import { currentOrganizer } from "@/lib/current";
-import { getOwnEvent, listRegistrations } from "@/services/event-service";
+import { getOwnEvent, listRegistrations, listWaitlist } from "@/services/event-service";
 
 export const metadata = { title: "Veranstaltung bearbeiten" };
 
@@ -45,6 +45,7 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
   }
 
   const registrations = await listRegistrations(organizer.id, id);
+  const waitlist = await listWaitlist(organizer.id, id);
   const started = new Date(event.startsAt).getTime() <= now;
   const editable = event.status === "published" && !started;
 
@@ -118,6 +119,7 @@ async function Manage({ params }: { params: Promise<{ id: string }> }) {
           question={event.guestQuestion}
           bookable={event.bookable}
           people={registrations}
+          waitlist={waitlist}
         />
       </section>
 

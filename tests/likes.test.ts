@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   groupSaved,
+  listSavedDays,
   listSavedMonths,
   parseLikes,
+  savedDayKey,
+  savedDayLabel,
   savedMonthKey,
   savedMonthLabel,
   toggleLike,
@@ -64,5 +67,19 @@ describe("saved events", () => {
     expect(savedMonthKey(concert.startsAt)).toBe("2026-12");
     expect(savedMonthLabel("2026-01")).toMatch(/Jänner|Januar/);
     expect(listSavedMonths([january, concert])).toEqual(["2026-01", "2026-12"]);
+  });
+
+  it("lists calendar days in Vienna time, not only the month", () => {
+    const late = {
+      ...concert,
+      id: "20000000-0000-4000-8000-000000000202",
+      startsAt: "2026-12-17T23:30:00.000Z",
+      endsAt: "2026-12-18T01:00:00.000Z",
+    };
+    expect(savedDayKey(concert.startsAt)).toBe("2026-12-17");
+    expect(savedDayKey(late.startsAt)).toBe("2026-12-18");
+    expect(savedDayLabel("2026-12-17")).toMatch(/17/);
+    expect(listSavedDays([concert, late], "2026-12")).toEqual(["2026-12-17", "2026-12-18"]);
+    expect(listSavedDays([concert, late], "2026-01")).toEqual([]);
   });
 });

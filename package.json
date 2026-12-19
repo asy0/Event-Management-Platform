@@ -5,7 +5,7 @@
   "description": "CatchUp verwaltet Veranstaltungen, Plätze und Anmeldungen.",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3847",
-    "build": "next build",
+    "build": "node scripts/migrate.mjs && next build",
     "migrate": "node scripts/migrate.mjs",
     "start": "next start -H 127.0.0.1",
     "lint": "eslint",

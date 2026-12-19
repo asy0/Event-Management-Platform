@@ -13,6 +13,7 @@ import {
   guestAnswer,
   organizerNote,
   type RegistrationView,
+  type WaitlistView,
 } from "@/domain/registration";
 import { isUuid, likeContains, normalizeEmail, normalizeText } from "@/domain/text";
 import { sql, withTransaction, type Sql } from "@/lib/db";
@@ -290,6 +291,7 @@ export async function updateEvent(
     } catch (error) {
       throw mapDbError(error);
     }
+    await promoteWaitlist(query, eventId, now);
   });
   return getOwnEvent(organizerId, eventId);
 }
@@ -437,6 +439,28 @@ export async function registerGuest(
       );
     }
 
+    const waiting = await query<{ id: string }>(
+      `select id from waitlist_entries
+       where event_id = $1 and status = 'waiting'
+       order by joined_at asc
+       limit 1`,
+      [eventId],
+    );
+    if (waiting[0]) {
+      const ownWait = await query<{ id: string }>(
+        `select id from waitlist_entries
+         where event_id = $1 and guest_email = $2 and status = 'waiting'`,
+        [eventId, email],
+      );
+      if (!ownWait[0]) {
+        throw new AppError(
+          409,
+          "WAITLIST_FIRST",
+          "Es gibt eine Warteliste. Der freie Platz geht an die nächste Person dort.",
+        );
+      }
+    }
+
     const registrationId = existing[0]?.id ?? randomUUID();
     try {
       if (existing[0]) {
@@ -462,6 +486,12 @@ export async function registerGuest(
     } catch (error) {
       throw mapDbError(error);
     }
+    await query(
+      `update waitlist_entries
+       set status = 'promoted'
+       where event_id = $1 and guest_email = $2 and status = 'waiting'`,
+      [eventId, email],
+    );
     return {
       registrationId,
       seatsRemaining: Number(event.capacity) - (confirmed + 1),
@@ -510,7 +540,258 @@ export async function releaseRegistration(
     if (!rows[0]) {
       throw new AppError(404, "NOT_FOUND", "Diese Anmeldung ist nicht mehr aktiv.");
     }
+    await promoteWaitlist(query, eventId, new Date());
   });
+}
+
+export async function listWaitlist(
+  organizerId: string,
+  eventId: string,
+): Promise<WaitlistView[]> {
+  assertId(eventId);
+  const owned = await sql<{ id: string }>(
+    "select id from events where id = $1 and organizer_id = $2",
+    [eventId, organizerId],
+  );
+  if (!owned[0]) throw new AppError(404, "NOT_FOUND", "Veranstaltung nicht gefunden.");
+  const rows = await sql<{
+    id: string;
+    guest_name: string;
+    guest_email: string;
+    joined_at: Date | string;
+    answer: string | null;
+  }>(
+    `select id, guest_name, guest_email, joined_at, answer
+     from waitlist_entries
+     where event_id = $1 and status = 'waiting'
+     order by joined_at asc`,
+    [eventId],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.guest_name,
+    email: row.guest_email,
+    joinedAt: asDate(row.joined_at).toISOString(),
+    answer: row.answer,
+  }));
+}
+
+export async function joinWaitlist(
+  eventId: string,
+  body: unknown,
+  now = new Date(),
+): Promise<{ position: number }> {
+  assertId(eventId);
+  const data =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
+  const name = normalizeText(data?.name, 2, 100);
+  const email = normalizeEmail(data?.email);
+  if (!name) throw new AppError(400, "VALIDATION", "Der Name braucht 2 bis 100 Zeichen.");
+  if (!email) throw new AppError(400, "VALIDATION", "Gib eine gültige E-Mail-Adresse an.");
+
+  return withTransaction(async (query) => {
+    const rows = await query<{
+      status: "published" | "cancelled";
+      starts_at: Date | string;
+      closes_at: Date | string | null;
+      capacity: number | string;
+      guest_question: string | null;
+    }>(
+      `select status, starts_at, closes_at, capacity, guest_question
+       from events where id = $1 for update`,
+      [eventId],
+    );
+    const event = rows[0];
+    if (!event) throw new AppError(404, "NOT_FOUND", "Veranstaltung nicht gefunden.");
+    const answer = guestAnswer(event.guest_question, data?.answer);
+    const confirmed = await confirmedCount(query, eventId);
+    const decision = decideRegistration({
+      status: event.status,
+      startsAt: asDate(event.starts_at),
+      closesAt: event.closes_at ? asDate(event.closes_at) : null,
+      now,
+      capacity: Number(event.capacity),
+      confirmed,
+      alreadyRegistered: false,
+    });
+    if (decision === "not_bookable") {
+      throw new AppError(409, "EVENT_NOT_BOOKABLE", "Diese Veranstaltung kann nicht mehr gebucht werden.");
+    }
+    if (decision !== "full") {
+      throw new AppError(
+        409,
+        "SEATS_FREE",
+        "Es sind noch Plätze frei. Trag dich direkt ein.",
+      );
+    }
+    const registered = await query<{ status: string }>(
+      "select status from registrations where event_id = $1 and guest_email = $2",
+      [eventId, email],
+    );
+    if (registered[0]?.status === "confirmed") {
+      throw new AppError(
+        409,
+        "ALREADY_REGISTERED",
+        "Diese E-Mail-Adresse ist für die Veranstaltung bereits angemeldet.",
+      );
+    }
+    const existing = await query<{ id: string; status: string }>(
+      "select id, status from waitlist_entries where event_id = $1 and guest_email = $2",
+      [eventId, email],
+    );
+    if (existing[0]?.status === "waiting") {
+      throw new AppError(
+        409,
+        "ALREADY_WAITING",
+        "Diese E-Mail-Adresse steht für die Veranstaltung schon auf der Warteliste.",
+      );
+    }
+    try {
+      if (existing[0]) {
+        await query(
+          `update waitlist_entries
+           set guest_name = $1, answer = $2, status = 'waiting', joined_at = now()
+           where id = $3`,
+          [name, answer, existing[0].id],
+        );
+      } else {
+        await query(
+          `insert into waitlist_entries (id, event_id, guest_name, guest_email, answer)
+           values ($1, $2, $3, $4, $5)`,
+          [randomUUID(), eventId, name, email, answer],
+        );
+      }
+    } catch (error) {
+      throw mapDbError(error);
+    }
+    const place = await query<{ n: number | string }>(
+      `select count(*)::int as n from waitlist_entries
+       where event_id = $1 and status = 'waiting'`,
+      [eventId],
+    );
+    return { position: Number(place[0]?.n ?? 1) };
+  });
+}
+
+export async function leaveRegistration(
+  eventId: string,
+  body: unknown,
+): Promise<{ promoted: boolean }> {
+  assertId(eventId);
+  const data =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
+  const email = normalizeEmail(data?.email);
+  if (!email) throw new AppError(400, "VALIDATION", "Gib eine gültige E-Mail-Adresse an.");
+
+  return withTransaction(async (query) => {
+    await query("select id from events where id = $1 for update", [eventId]);
+    const rows = await query<{ id: string }>(
+      `update registrations
+       set status = 'cancelled', cancelled_at = now()
+       where event_id = $1 and guest_email = $2 and status = 'confirmed'
+       returning id`,
+      [eventId, email],
+    );
+    if (!rows[0]) {
+      throw new AppError(404, "NOT_FOUND", "Für diese E-Mail gibt es keine aktive Anmeldung.");
+    }
+    const promoted = await promoteWaitlist(query, eventId, new Date());
+    return { promoted };
+  });
+}
+
+export async function leaveWaitlist(eventId: string, body: unknown): Promise<void> {
+  assertId(eventId);
+  const data =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null;
+  const email = normalizeEmail(data?.email);
+  if (!email) throw new AppError(400, "VALIDATION", "Gib eine gültige E-Mail-Adresse an.");
+  const rows = await sql<{ id: string }>(
+    `update waitlist_entries
+     set status = 'withdrawn'
+     where event_id = $1 and guest_email = $2 and status = 'waiting'
+     returning id`,
+    [eventId, email],
+  );
+  if (!rows[0]) {
+    throw new AppError(404, "NOT_FOUND", "Für diese E-Mail gibt es keinen Wartelistenplatz.");
+  }
+}
+
+async function promoteWaitlist(query: Sql, eventId: string, now: Date): Promise<boolean> {
+  const events = await query<{
+    status: "published" | "cancelled";
+    starts_at: Date | string;
+    closes_at: Date | string | null;
+    capacity: number | string;
+  }>(
+    `select status, starts_at, closes_at, capacity from events where id = $1`,
+    [eventId],
+  );
+  const event = events[0];
+  if (!event) return false;
+  let promoted = false;
+  for (;;) {
+    const confirmed = await confirmedCount(query, eventId);
+    if (confirmed >= Number(event.capacity)) return promoted;
+    const decision = decideRegistration({
+      status: event.status,
+      startsAt: asDate(event.starts_at),
+      closesAt: event.closes_at ? asDate(event.closes_at) : null,
+      now,
+      capacity: Number(event.capacity),
+      confirmed,
+      alreadyRegistered: false,
+    });
+    if (decision !== "ok") return promoted;
+    const next = await query<{
+      id: string;
+      guest_name: string;
+      guest_email: string;
+      answer: string | null;
+    }>(
+      `select id, guest_name, guest_email, answer
+       from waitlist_entries
+       where event_id = $1 and status = 'waiting'
+       order by joined_at asc
+       limit 1
+       for update`,
+      [eventId],
+    );
+    const person = next[0];
+    if (!person) return promoted;
+    const existing = await query<{ id: string }>(
+      "select id from registrations where event_id = $1 and guest_email = $2",
+      [eventId, person.guest_email],
+    );
+    try {
+      if (existing[0]) {
+        await query(
+          `update registrations
+           set guest_name = $1, status = 'confirmed', answer = $2,
+               registered_at = now(), cancelled_at = null
+           where id = $3`,
+          [person.guest_name, person.answer, existing[0].id],
+        );
+      } else {
+        await query(
+          `insert into registrations (id, event_id, guest_name, guest_email, answer)
+           values ($1, $2, $3, $4, $5)`,
+          [randomUUID(), eventId, person.guest_name, person.guest_email, person.answer],
+        );
+      }
+    } catch (error) {
+      throw mapDbError(error);
+    }
+    await query("update waitlist_entries set status = 'promoted' where id = $1", [person.id]);
+    promoted = true;
+  }
 }
 
 export async function setRegistrationNote(

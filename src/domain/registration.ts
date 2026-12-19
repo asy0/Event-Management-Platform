@@ -3,6 +3,14 @@ import { normalizeText } from "@/domain/text";
 
 export type BookingDecision = "ok" | "not_bookable" | "duplicate" | "full";
 
+export type WaitlistView = {
+  id: string;
+  name: string;
+  email: string;
+  joinedAt: string;
+  answer: string | null;
+};
+
 export type RegistrationView = {
   id: string;
   name: string;

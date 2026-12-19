@@ -59,6 +59,13 @@ export function mapDbError(error: unknown): AppError {
         "Diese E-Mail-Adresse ist für die Veranstaltung bereits angemeldet.",
       );
     }
+    if (message.includes("waitlist_email")) {
+      return new AppError(
+        409,
+        "ALREADY_WAITING",
+        "Diese E-Mail-Adresse steht für die Veranstaltung schon auf der Warteliste.",
+      );
+    }
     if (message.includes("organizers_email")) {
       return new AppError(
         409,

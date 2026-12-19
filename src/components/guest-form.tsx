@@ -24,6 +24,7 @@ export function GuestForm({
   location,
   startsAt,
   question,
+  waitlistOpen,
 }: {
   eventId: string;
   capacity: number;
@@ -34,6 +35,7 @@ export function GuestForm({
   location: string;
   startsAt: string;
   question: string | null;
+  waitlistOpen: boolean;
 }) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -43,30 +45,77 @@ export function GuestForm({
   const [pending, setPending] = useState(false);
   const [remaining, setRemaining] = useState(seatsRemaining);
   const [done, setDone] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [leaveEmail, setLeaveEmail] = useState("");
+  const [leaveNote, setLeaveNote] = useState<string | null>(null);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setPending(true);
     setError(null);
     try {
-      const response = await fetch(`/api/v1/events/${eventId}/registrations`, {
+      const path = waitlistOpen
+        ? `/api/v1/events/${eventId}/waitlist`
+        : `/api/v1/events/${eventId}/registrations`;
+      const response = await fetch(path, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ name, email, answer }),
       });
       const data = (await response.json()) as {
         seatsRemaining?: number;
+        position?: number;
         error?: { message: string };
       };
-      if (!response.ok || typeof data.seatsRemaining !== "number") {
+      if (!response.ok) {
         setError(data.error?.message ?? "Die Anmeldung konnte nicht gespeichert werden.");
         return;
       }
-      setRemaining(data.seatsRemaining);
-      setDone(true);
+      if (waitlistOpen) {
+        if (typeof data.position !== "number") {
+          setError("Die Warteliste konnte nicht gespeichert werden.");
+          return;
+        }
+        setWaiting(true);
+      } else if (typeof data.seatsRemaining !== "number") {
+        setError("Die Anmeldung konnte nicht gespeichert werden.");
+        return;
+      } else {
+        setRemaining(data.seatsRemaining);
+        setDone(true);
+      }
       router.refresh();
     } catch {
       setError("Die Verbindung ist abgebrochen. Bitte noch einmal versuchen.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function leave(kind: "registration" | "waitlist") {
+    setPending(true);
+    setLeaveNote(null);
+    try {
+      const path =
+        kind === "waitlist"
+          ? `/api/v1/events/${eventId}/waitlist/leave`
+          : `/api/v1/events/${eventId}/registrations/leave`;
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: leaveEmail }),
+      });
+      const data = (await response.json()) as { message?: string; error?: { message: string } };
+      if (!response.ok) {
+        setLeaveNote(data.error?.message ?? "Das hat nicht geklappt.");
+        return;
+      }
+      setLeaveNote(data.message ?? "Erledigt.");
+      setDone(false);
+      setWaiting(false);
+      router.refresh();
+    } catch {
+      setLeaveNote("Die Verbindung ist abgebrochen. Bitte noch einmal versuchen.");
     } finally {
       setPending(false);
     }
@@ -89,7 +138,15 @@ export function GuestForm({
           </p>
           <ShareEvent title={title} path={`/events/${eventId}`} label="Termin weitergeben" />
         </div>
-      ) : bookable ? (
+      ) : waiting ? (
+        <div className="grid gap-3" role="status">
+          <p className="font-heading text-3xl tracking-tight">Warteliste</p>
+          <p className="text-sm leading-6">
+            {name.trim()}, du stehst auf der Warteliste. Wird ein Platz frei, rückst du in der
+            Reihenfolge nach.
+          </p>
+        </div>
+      ) : bookable || waitlistOpen ? (
         <form onSubmit={onSubmit} className="grid gap-4">
           <div className="grid gap-1.5">
             <Label htmlFor="guest-name">Name</Label>
@@ -155,10 +212,12 @@ export function GuestForm({
             disabled={pending}
             className="h-12 rounded-xl bg-ketchup text-base text-white hover:bg-ketchup-deep"
           >
-            {pending ? "Wird gespeichert…" : "Platz zusagen"}
+            {pending ? "Wird gespeichert…" : waitlistOpen ? "Auf die Warteliste" : "Platz zusagen"}
           </Button>
           <p className="text-center text-xs leading-5 text-muted-foreground">
-            Keine Mail und kein Konto. Der Platz gilt, sobald du absendest.
+            {waitlistOpen
+              ? "Keine Mail. Wird ein Platz frei, rückt die Warteliste der Reihe nach nach."
+              : "Keine Mail und kein Konto. Der Platz gilt, sobald du absendest."}
           </p>
         </form>
       ) : (
@@ -168,6 +227,55 @@ export function GuestForm({
             : "Ausgebucht. Der Termin bleibt sichtbar, ein weiterer Platz wird nicht vergeben."}
         </p>
       )}
+      {!done ? (
+        <div className="grid gap-4 border-t border-border pt-4">
+          <form
+            className="grid gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void leave("registration");
+            }}
+          >
+            <Label htmlFor="leave-email">Angemeldet und doch verhindert?</Label>
+            <Input
+              id="leave-email"
+              type="email"
+              required
+              placeholder="Dieselbe E-Mail"
+              value={leaveEmail}
+              onChange={(event) => setLeaveEmail(event.target.value)}
+              className="h-11 rounded-xl"
+            />
+            <Button type="submit" variant="outline" disabled={pending} className="h-10 w-fit px-4">
+              Platz freigeben
+            </Button>
+          </form>
+          {waitlistOpen || waiting ? (
+            <form
+              className="grid gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void leave("waitlist");
+              }}
+            >
+              <Label htmlFor="leave-wait-email">Von der Warteliste nehmen</Label>
+              <Input
+                id="leave-wait-email"
+                type="email"
+                required
+                placeholder="Dieselbe E-Mail"
+                value={leaveEmail}
+                onChange={(event) => setLeaveEmail(event.target.value)}
+                className="h-11 rounded-xl"
+              />
+              <Button type="submit" variant="outline" disabled={pending} className="h-10 w-fit px-4">
+                Warteliste verlassen
+              </Button>
+            </form>
+          ) : null}
+          {leaveNote ? <p className="text-sm text-muted-foreground">{leaveNote}</p> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

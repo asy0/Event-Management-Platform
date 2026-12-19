@@ -13,6 +13,8 @@ import {
 } from "../src/app/api/v1/events/[id]/registrations/route";
 import { GET as exportRegistrations } from "../src/app/api/v1/events/[id]/registrations/export/route";
 import { GET as calendar } from "../src/app/api/v1/events/[id]/calendar/route";
+import { GET as listWaitlist, POST as joinWaitlist } from "../src/app/api/v1/events/[id]/waitlist/route";
+import { POST as leaveSeat } from "../src/app/api/v1/events/[id]/registrations/leave/route";
 import { sql } from "../src/lib/db";
 import { cookieFrom, eventBody, getRequest, jsonRequest, readBody } from "./helpers";
 
@@ -385,5 +387,83 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     }[];
     expect(people.find((person) => person.email === "lea.probe@example.com")?.status).toBe("cancelled");
     expect(people.find((person) => person.email === "noah.probe@example.com")?.note).toBe("kommt später");
+  });
+
+  it("moves the first waitlist person up when a seat is freed", async () => {
+    const cookie = await organizer("warteliste@example.com");
+    const event = await publish(cookie, { capacity: 1 });
+    const context = { params: Promise.resolve({ id: event.id }) };
+
+    const tooEarly = await joinWaitlist(
+      jsonRequest(`http://catchup.test/api/v1/events/${event.id}/waitlist`, {
+        name: "Zu früh",
+        email: "frueh@example.com",
+      }),
+      context,
+    );
+    expect(tooEarly.status).toBe(409);
+
+    const first = await registerGuest(
+      jsonRequest(`http://catchup.test/api/v1/events/${event.id}/registrations`, {
+        name: "Erste Person",
+        email: "erste@example.com",
+      }),
+      context,
+    );
+    expect(first.status).toBe(201);
+
+    const full = await registerGuest(
+      jsonRequest(`http://catchup.test/api/v1/events/${event.id}/registrations`, {
+        name: "Zweite Person",
+        email: "zweite@example.com",
+      }),
+      context,
+    );
+    expect(full.status).toBe(409);
+
+    const queued = await joinWaitlist(
+      jsonRequest(`http://catchup.test/api/v1/events/${event.id}/waitlist`, {
+        name: "Wartende Person",
+        email: "wartend@example.com",
+      }),
+      context,
+    );
+    expect(queued.status).toBe(201);
+    expect((await readBody(queued)).position).toBe(1);
+
+    const hidden = await listWaitlist(
+      getRequest(`http://catchup.test/api/v1/events/${event.id}/waitlist`),
+      context,
+    );
+    expect(hidden.status).toBe(401);
+
+    const visible = await listWaitlist(
+      getRequest(`http://catchup.test/api/v1/events/${event.id}/waitlist`, cookie),
+      context,
+    );
+    expect(visible.status).toBe(200);
+
+    const left = await leaveSeat(
+      jsonRequest(`http://catchup.test/api/v1/events/${event.id}/registrations/leave`, {
+        email: "erste@example.com",
+      }),
+      context,
+    );
+    expect(left.status).toBe(200);
+    expect((await readBody(left)).promoted).toBe(true);
+
+    const detail = await getEvent(
+      getRequest(`http://catchup.test/api/v1/events/${event.id}`),
+      context,
+    );
+    expect(((await readBody(detail)).event as { seatsRemaining: number }).seatsRemaining).toBe(0);
+
+    const people = await listRegistrations(
+      getRequest(`http://catchup.test/api/v1/events/${event.id}/registrations`, cookie),
+      context,
+    );
+    const rows = (await readBody(people)).registrations as { email: string; status: string }[];
+    expect(rows.find((person) => person.email === "wartend@example.com")?.status).toBe("confirmed");
+    expect(rows.find((person) => person.email === "erste@example.com")?.status).toBe("cancelled");
   });
 });

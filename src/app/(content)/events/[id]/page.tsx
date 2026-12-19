@@ -163,6 +163,12 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
             location={event.location}
             startsAt={event.startsAt}
             question={event.guestQuestion}
+            waitlistOpen={
+              event.status === "published" &&
+              event.seatsRemaining === 0 &&
+              !event.bookable &&
+              !event.registrationClosed
+            }
           />
         </CardContent>
       </Card>

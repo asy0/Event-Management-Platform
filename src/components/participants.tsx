@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-import type { RegistrationView } from "@/domain/registration";
+import type { RegistrationView, WaitlistView } from "@/domain/registration";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,12 +14,14 @@ export function Participants({
   question,
   bookable,
   people,
+  waitlist,
 }: {
   eventId: string;
   capacity: number;
   question: string | null;
   bookable: boolean;
   people: RegistrationView[];
+  waitlist: WaitlistView[];
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -121,6 +123,25 @@ export function Participants({
           ))}
         </ul>
       )}
+
+      {waitlist.length > 0 ? (
+        <div className="grid gap-2">
+          <h3 className="text-lg font-semibold">Warteliste</h3>
+          <p className="text-sm text-muted-foreground">
+            Wird ein Platz frei, rückt die erste Person nach.
+          </p>
+          <ol className="divide-y divide-border border-y border-border">
+            {waitlist.map((person, index) => (
+              <li key={person.id} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
+                <p>
+                  {index + 1}. {person.name}
+                </p>
+                <p className="text-sm text-muted-foreground">{person.email}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
 
       {bookable ? (
         <form

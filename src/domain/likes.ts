@@ -88,6 +88,41 @@ export function listSavedMonths(saved: readonly SavedEvent[]): string[] {
   return [...keys].sort();
 }
 
+/** Tageschlüssel in Europe/Vienna, z. B. `2026-01-10`. */
+export function savedDayKey(startsAt: string, timeZone = "Europe/Vienna"): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(startsAt));
+  const year = parts.find((part) => part.type === "year")?.value ?? "0000";
+  const month = parts.find((part) => part.type === "month")?.value ?? "01";
+  const day = parts.find((part) => part.type === "day")?.value ?? "01";
+  return `${year}-${month}-${day}`;
+}
+
+export function savedDayLabel(dayKey: string, timeZone = "Europe/Vienna"): string {
+  const [year, month, day] = dayKey.split("-").map(Number);
+  if (!year || !month || !day) return dayKey;
+  const date = new Date(Date.UTC(year, month - 1, day, 12));
+  return new Intl.DateTimeFormat("de-AT", {
+    timeZone,
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+  }).format(date);
+}
+
+export function listSavedDays(saved: readonly SavedEvent[], monthKey = "all"): string[] {
+  const keys = new Set<string>();
+  for (const item of saved) {
+    if (monthKey !== "all" && savedMonthKey(item.startsAt) !== monthKey) continue;
+    keys.add(savedDayKey(item.startsAt));
+  }
+  return [...keys].sort();
+}
+
 function asSaved(value: unknown): SavedEvent | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const data = value as Record<string, unknown>;
