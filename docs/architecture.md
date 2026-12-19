@@ -1,6 +1,6 @@
 # Architektur – CatchUp
 
-Stand: 18.12.2026. Die Architektur ist entschieden und entspricht dem Code. Sie ist ein modularer Monolith mit getrennten Schichten, nicht drei Kästen ohne Innenleben und nicht ein verteiltes System. Erweiterungen nach dem MVP-Kern (Profil, Avatar, Folgen) liegen in denselben Schichten; Details in [datenmodell.md](datenmodell.md) und [mvp.md](mvp.md).
+Stand: 19.12.2026. Die Architektur ist entschieden und entspricht dem Code. Sie ist ein modularer Monolith mit getrennten Schichten, nicht drei Kästen ohne Innenleben und nicht ein verteiltes System. Erweiterungen nach dem MVP-Kern (Profil, Avatar, Folgen, Warteliste) liegen in denselben Schichten; Details in [datenmodell.md](datenmodell.md) und [mvp.md](mvp.md).
 
 ## 1. Was die Architektur tragen muss
 
@@ -244,6 +244,10 @@ Schreibende Routen lehnen `Sec-Fetch-Site` ab, wenn der Wert weder `same-origin`
 | POST | `/events/:id/cancel` | Eigentümer | 200 |
 | POST | `/events/:id/registrations` | nein | 201 |
 | GET | `/events/:id/registrations` | Eigentümer | 200 |
+| POST | `/events/:id/registrations/leave` | nein, E-Mail im Körper | 200, Warteliste rückt nach |
+| POST | `/events/:id/waitlist` | nein | 201, nur wenn der Termin voll ist |
+| GET | `/events/:id/waitlist` | Eigentümer | 200 |
+| POST | `/events/:id/waitlist/leave` | nein, E-Mail im Körper | 200 |
 | GET | `/me/events` | ja | 200, auch abgesagt und vorbei |
 | GET | `/health` | nein | 200, wenn die Datenbank antwortet |
 
@@ -265,7 +269,7 @@ Antwort 409:
 { "error": { "code": "EVENT_FULL", "message": "Für diese Veranstaltung sind keine Plätze mehr frei." } }
 ```
 
-Weitere Codes: `VALIDATION` 400, `UNAUTHENTICATED` 401, `NOT_FOUND` 404, `ALREADY_REGISTERED` 409, `EVENT_NOT_BOOKABLE` 409, `CAPACITY_TOO_LOW` 409, `EVENT_NOT_EDITABLE` 409, `EMAIL_TAKEN` 409, `CROSS_SITE` 403, `INTERNAL` 500.
+Weitere Codes: `VALIDATION` 400, `UNAUTHENTICATED` 401, `NOT_FOUND` 404, `ALREADY_REGISTERED` 409, `EVENT_NOT_BOOKABLE` 409, `EVENT_FULL` 409, `WAITLIST_FIRST` 409, `SEATS_FREE` 409, `ALREADY_WAITING` 409, `CAPACITY_TOO_LOW` 409, `EVENT_NOT_EDITABLE` 409, `EMAIL_TAKEN` 409, `CROSS_SITE` 403, `INTERNAL` 500.
 
 ## 8. Eingeordnet an anderen Semesterprojekten
 
@@ -291,7 +295,7 @@ Ein DI-Container, eine zweite Sprache oder ein eigener Auth-Dienst würden diese
 - Eine Anwendung, eine Datenbank.
 - Keine Rollen-Tabelle. Es gibt Veranstalterkonten und Gastzeilen.
 - Keine Entwürfe. Anlegen heißt veröffentlichen.
-- Kein Storno und kein Mailversand, bis dafür ein eigener Nachweis existiert.
+- Platz freigeben prüft nur die E-Mail. Ein eigener Nachweis und der Mailversand sind nicht gebaut.
 - PGlite nur ohne `DATABASE_URL`. Mit gesetzter Variable ist es PostgreSQL, inklusive der gehosteten Instanz.
 - Online-Deploy über Vercel ändert die Schichten nicht: derselbe Monolith, Postgres bei Neon. [adr/0007-vercel-neon.md](adr/0007-vercel-neon.md), [hosting.md](hosting.md).
 

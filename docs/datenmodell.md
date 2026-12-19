@@ -1,6 +1,6 @@
 # Datenmodell – CatchUp
 
-Stand: Migrationen `001` bis `009`. Die API-Form der Objekte steht in [api.md](api.md). Die Entscheidung gegen eine globale Teilnehmer-Tabelle steht in [adr/0005-guest-rows.md](adr/0005-guest-rows.md).
+Stand: Migrationen `001` bis `010`. Die API-Form der Objekte steht in [api.md](api.md). Die Entscheidung gegen eine globale Teilnehmer-Tabelle steht in [adr/0005-guest-rows.md](adr/0005-guest-rows.md).
 
 ```mermaid
 erDiagram
@@ -9,6 +9,7 @@ erDiagram
   ORGANIZERS ||--o{ ORGANIZER_FOLLOWS : folgt
   ORGANIZERS ||--o{ ORGANIZER_FOLLOWS : wird_gefolgt
   EVENTS ||--o{ REGISTRATIONS : enthaelt
+  EVENTS ||--o{ WAITLIST_ENTRIES : enthaelt
 
   ORGANIZERS {
     uuid id PK
@@ -35,7 +36,16 @@ erDiagram
     uuid event_id FK
     text guest_name
     text guest_email
+    text status
     timestamptz registered_at
+  }
+  WAITLIST_ENTRIES {
+    uuid id PK
+    uuid event_id FK
+    text guest_name
+    text guest_email
+    text status
+    timestamptz joined_at
   }
   SESSIONS {
     text id PK
@@ -84,7 +94,7 @@ Index `events_public_idx` auf `starts_at`, nur für `published`. Index `events_o
 
 Zwei Trigger, nicht nur Constraints:
 
-- `catchup_guard_event_update` lässt eine abgesagte Zeile nicht mehr ändern und lässt `capacity` nicht unter die Zahl der Anmeldungen sinken (`CAPACITY_TOO_LOW`).
+- `catchup_guard_event_update` lässt eine abgesagte Zeile nicht mehr ändern und lässt `capacity` nicht unter die Zahl der bestätigten Anmeldungen sinken (`CAPACITY_TOO_LOW`).
 - Die Anmeldung selbst prüft `catchup_enforce_capacity` (unten).
 
 Weitere Spalten aus späteren Migrationen (Preis, Info-URL, Anmeldeschluss, Gästefrage, unlisted, Notizen) stehen in `003_manage.sql` und `004_price_info.sql` und ändern die Kernregeln oben nicht.
@@ -96,11 +106,28 @@ Weitere Spalten aus späteren Migrationen (Preis, Info-URL, Anmeldeschluss, Gäs
 | event_id | Fremdschlüssel auf `events` |
 | guest_name | 2 bis 100 Zeichen |
 | guest_email | kleingeschrieben, dieselbe Form wie beim Konto |
+| status | `confirmed` oder `cancelled`, Standard `confirmed` (`003_manage.sql`) |
+| answer | optional, Antwort auf die Gästefrage |
+| organizer_note | optional, Notiz der veranstaltenden Person |
 | registered_at | `now()` |
+| cancelled_at | gesetzt, wenn der Platz freigegeben wird |
 
-Eindeutig ist das Paar `(event_id, guest_email)`, nicht die E-Mail allein. Dieselbe Adresse auf zwei Terminen ist erlaubt. Zweimal auf demselben Termin ist es nicht.
+Eindeutig ist das Paar `(event_id, guest_email)`, nicht die E-Mail allein. Dieselbe Adresse auf zwei Terminen ist erlaubt. Zweimal auf demselben Termin ist es nicht. Eine freigegebene Zeile bleibt und zählt nicht mehr als Platz.
 
-`catchup_enforce_capacity` läuft `before insert`, sperrt die Event-Zeile mit `for update` und zählt die schon vorhandenen Zeilen. Die neue Zeile ist in dieser Zählung noch nicht enthalten. Voll heißt deshalb `taken >= capacity`, nicht `taken > capacity`. Zusätzlich lehnt der Trigger ab, wenn der Termin nicht `published` ist oder `starts_at <= now()` (`EVENT_NOT_BOOKABLE`).
+`catchup_enforce_capacity` läuft `before insert` und `before update`, sperrt die Event-Zeile mit `for update` und zählt die bestätigten Zeilen. Die neue Zeile ist in dieser Zählung noch nicht enthalten. Voll heißt deshalb `taken >= capacity`, nicht `taken > capacity`. Zusätzlich lehnt der Trigger ab, wenn der Termin nicht `published` ist, `starts_at <= now()` oder der Anmeldeschluss vorbei ist (`EVENT_NOT_BOOKABLE`).
+
+## waitlist_entries
+
+| Spalte | Regel |
+|---|---|
+| event_id | Fremdschlüssel auf `events` |
+| guest_name | 2 bis 100 Zeichen |
+| guest_email | kleingeschrieben, eindeutig pro Termin |
+| answer | optional, dieselbe Gästefrage wie bei der Anmeldung |
+| joined_at | `now()`, die Reihenfolge der Warteliste |
+| status | `waiting`, `promoted` oder `withdrawn` |
+
+Eintrag nur, wenn der Termin voll ist. Wird ein Platz frei, wird die älteste Zeile mit `waiting` zu einer bestätigten Anmeldung und der Eintrag zu `promoted`. Verlassen setzt `withdrawn`. Migration `010_waitlist.sql`.
 
 ## sessions
 
@@ -127,7 +154,6 @@ Primärschlüssel `(follower_id, target_id)`. Die Oberfläche zeigt Folgen nur a
 
 | Idee | Warum keine Spalte |
 |---|---|
-| `registrations.status` | Eine Zeile ist eine Anmeldung. Storno ist Could und hätte eine eigene Regel, wer sie auslösen darf. |
-| `events.seats_remaining` | Die Zahl ist `capacity` minus `count(*)`. Ein gespeicherter Rest kann von den Zeilen abweichen. |
+| `events.seats_remaining` | Die Zahl ist `capacity` minus die bestätigten Anmeldungen. Ein gespeicherter Rest kann von den Zeilen abweichen. |
 | Globale `participants.email` unique | Koppelt unverbundene Termine und verhindert die Doppelanmeldung eines Termins nicht zuverlässiger als der Unique-Schlüssel oben. |
 | `likes` / Merkliste in PostgreSQL | Liegt bewusst im Browser (`localStorage`). Filter und ICS-Export für Angemeldete ändern das Speichern nicht. |

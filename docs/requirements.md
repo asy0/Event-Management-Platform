@@ -1,6 +1,6 @@
 # Anforderungen – CatchUp
 
-Stand: 10.12.2026. Diese Fassung ersetzt den Entwurf, in dem das Produkt einmal EventFlow und einmal CatchUp hieß und die Regeln nicht zum Datenmodell passten. Der Name ist CatchUp. Jede Must-have-Story hat prüfbare Akzeptanzkriterien.
+Stand: 19.12.2026. Die Must-Stories sind unverändert. US-11 ist nach dem MVP mit der E-Mail als einzigem Nachweis gebaut. Diese Fassung ersetzt den Entwurf, in dem das Produkt einmal EventFlow und einmal CatchUp hieß und die Regeln nicht zum Datenmodell passten. Der Name ist CatchUp. Jede Must-have-Story hat prüfbare Akzeptanzkriterien.
 
 ## 1. User Stories
 
@@ -149,7 +149,7 @@ Als teilnehmende Person möchte ich nach Titel oder Ort suchen und nach Art filt
 
 Als teilnehmende Person möchte ich meine Anmeldung zurücknehmen, damit der Platz wieder frei wird.
 
-Nicht im MVP. Eine spätere Version braucht dafür einen Besitz-Nachweis, sonst kann jede Person fremde Anmeldungen löschen, die sie nur über die E-Mail errät.
+Nach dem MVP gebaut, ohne zweiten Nachweis. Die angemeldete Person gibt den Platz frei, indem sie dieselbe E-Mail nennt. Die Zeile bleibt, der Status wird `cancelled`, und die erste Person auf der Warteliste rückt nach, falls jemand wartet. Wer die Adresse kennt, kann den Platz freigeben. Ein Besitz-Nachweis, etwa ein Link in einer Mail, ist weiterhin nicht gebaut.
 
 ### US-12 Bestätigung per E-Mail
 

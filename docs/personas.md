@@ -16,6 +16,6 @@ Jonas macht einen Abendtermin mit einer harten Obergrenze, oft zwei oder drei Pl
 
 ## Anna Müller, ohne Konto
 
-Anna will den Termin sehen und sich mit Name und E-Mail anmelden (US-01, US-06). Ein Konto wäre eine Hürde für einen einzelnen Abend. Sie darf die Liste der anderen nicht sehen (US-09, NFR-03). Wenn der Termin voll ist, bleibt er im Programm, das Formular fehlt.
+Anna will den Termin sehen und sich mit Name und E-Mail anmelden (US-01, US-06). Ein Konto wäre eine Hürde für einen einzelnen Abend. Sie darf die Liste der anderen nicht sehen (US-09, NFR-03). Wenn der Termin voll ist, bleibt er im Programm. Anna kann sich dann auf die Warteliste setzen. Wird ein Platz frei, rückt sie nach, wenn sie die erste Wartende ist.
 
 Dieselbe Adresse darf auf Marias Keramikabend und auf Jonas’ Lauf stehen. Sie darf nicht zweimal auf demselben Abend stehen.

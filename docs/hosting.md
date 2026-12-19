@@ -73,6 +73,6 @@ Für Demo und Abgabe reicht der kostenlose Einstieg. Sobald echte Anmeldedaten d
 | Befehl | Zweck |
 |---|---|
 | `npm run dev` | Lokale Entwicklung (PGlite oder `DATABASE_URL`) |
-| `npm run build` | Next.js Production Build |
+| `npm run build` | Migration gegen `DATABASE_URL`, danach Next.js Production Build |
 | `npm run migrate` | Schema gegen `DATABASE_URL` (Neon) |
 | `npx vercel --prod` | Online-Deploy (empfohlen) |

@@ -28,4 +28,4 @@ flowchart LR
 | Absagen | US-05 | ja | Zeile bleibt, Status `cancelled` |
 | Liste | US-09 | ja | Nur das eigene Konto, fremd ist 404 |
 
-Nicht im Bild: Selbststorno (US-11) und Mail (US-12). Beides Could, siehe [mvp.md](../mvp.md).
+Nicht im Bild: Mail (US-12), die Warteliste und das Freigeben eines Platzes mit der E-Mail (US-11, ohne zweiten Nachweis). Siehe [mvp.md](../mvp.md).

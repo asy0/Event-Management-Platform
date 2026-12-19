@@ -1,6 +1,6 @@
 # MVP – CatchUp
 
-Stand: 18.12.2026.
+Stand: 19.12.2026.
 
 ## 1. Der eine Ablauf
 
@@ -38,14 +38,16 @@ Diese Funktionen sind im Code und in den Migrationen, ändern aber den vorführb
 | Veranstalterprofil (Bio, Website) | `007_organizer_profile.sql`, Dashboard „Profil“ |
 | Avatar am Konto | `009_organizer_avatar.sql` |
 | Veranstalter folgen | Nur mit Session; Nav „Folgen“ und `/folgt` verlangen Login. Sync Browser ↔ Konto. `008_organizer_follows.sql` |
-| Merkliste-Filter und ICS für Angemeldete | Monat, Kategorie, „nur noch frei“, Kalender-Export; Likes bleiben im Browser |
+| Merkliste-Filter und ICS für Angemeldete | Monat, Tag, Kategorie, „nur noch frei“, Kalender-Export; Likes bleiben im Browser. Den Tagesfilter sieht nur eine angemeldete Person. |
+| Warteliste | Voller Termin: Eintrag mit Name und E-Mail. Wird ein Platz frei, rückt die erste wartende Person nach. `010_waitlist.sql` |
+| Platz selbst freigeben | Die angemeldete Person nennt ihre E-Mail. Ein zweiter Nachweis, etwa ein Link in einer Mail, ist nicht gebaut. |
 
 ## 4. Nicht enthalten
 
 | Fähigkeit | Warum nicht jetzt |
 |---|---|
 | Physisches Löschen | Absage ist nachvollziehbar. Löschen würde Listen und den Hinweis „abgesagt“ zerstören. |
-| Selbststorno | Die E-Mail allein beweist nicht, dass die anfragende Person die Anmeldung besitzt. |
+| Storno mit eigenem Nachweis | Freigeben geht über die E-Mail. Das beweist nicht, dass die anfragende Person die Anmeldung besitzt. |
 | E-Mail-Versand | Braucht Absender, Zustellung und die Regel, dass die Anmeldung auch ohne Mail gilt. |
 | Zahlung, Ticket, QR, Check-in | Anderes Produkt. |
 | Teilnehmerkonten und Rollen | Widerspricht der Gastanmeldung. |

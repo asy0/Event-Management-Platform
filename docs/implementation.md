@@ -1,10 +1,10 @@
 # Implementierung – CatchUp
 
-Stand: 18.12.2026.
+Stand: 19.12.2026.
 
 ## 1. Was läuft
 
-Die Must-Stories US-01 bis US-09 und die Suche US-10. Zusätzlich: Merkliste im Browser, Folgen mit Login, Veranstalterprofil mit Bio/Website/Avatar. Start mit `npm run dev`. Der Ablauf steht im [README](../README.md).
+Die Must-Stories US-01 bis US-09 und die Suche US-10. Zusätzlich: Merkliste im Browser mit Tagesfilter für angemeldete Personen, Folgen mit Login, Veranstalterprofil mit Bio/Website/Avatar, Warteliste und Platz freigeben. Start mit `npm run dev`. Der Ablauf steht im [README](../README.md).
 
 ## 2. Schichten
 
@@ -16,13 +16,15 @@ Abweichung von einem kurz erwogenen Express-Entwurf: dort lagen SQL, Validierung
 
 `registerGuest` sperrt die Event-Zeile, ruft `decideRegistration` und fügt dann ein. Der Trigger prüft dieselbe Grenze noch einmal. Eine abgesagte Veranstaltung und eine zu niedrige Platzzahl lehnt `catchup_guard_event_update` ab.
 
+Ist der Termin voll, nimmt `joinWaitlist` die Person auf. Die Warteliste geht nur, wenn kein Platz mehr frei ist. Wird ein Platz frei, weil der Gast oder die veranstaltende Person ihn freigibt, oder weil die Platzzahl steigt, ruft der Service `promoteWaitlist` in derselben Transaktion. Die erste Person mit Status `waiting` wird `confirmed`, ihr Wartelisteneintrag `promoted`. Solange jemand wartet, darf eine neue Direktanmeldung den freien Platz nicht überspringen. Ausnahme: die E-Mail steht selbst auf der Warteliste.
+
 Passwörter hasht bcrypt. Die Session-ID ist Zufall, die Zeile liegt in `sessions`. Ein Login ersetzt ältere Sessions desselben Kontos.
 
 ## 4. Oberfläche
 
-Deutsch, Zeiten Europe/Vienna. Das Programm ist eine Liste mit Datum. Volle Termine bleiben sichtbar und nehmen kein Formular an. Nach einer Anmeldung aktualisiert die Karte die freie Platzzahl aus der Antwort, damit nicht die alte Zahl neben der Bestätigung stehen bleibt.
+Deutsch, Zeiten Europe/Vienna. Das Programm ist eine Liste mit Datum. Volle Termine bleiben sichtbar. Statt der Anmeldung bietet das Formular die Warteliste. Nach einer Anmeldung aktualisiert die Karte die freie Platzzahl aus der Antwort, damit nicht die alte Zahl neben der Bestätigung stehen bleibt. Der Platzbalken ist grün, wenn noch genug Plätze frei sind, gelb bei höchstens 15 Prozent Rest und rot, wenn der Termin voll ist.
 
-Die Merkliste speichert Likes in `localStorage`. Angemeldete Personen können filtern (Monat, Kategorie, freie Plätze) und offene Termine als ICS holen. „Folgen“ erscheint in der Navigation nur mit Session; ohne Login führt der Follow-Button zur Anmeldeseite. `/folgt` leitet Gäste um.
+Die Merkliste speichert Likes in `localStorage`. Angemeldete Personen können filtern (Monat, Tag, Kategorie, freie Plätze) und offene Termine als ICS holen. Der Tag wird in Europe/Vienna gebildet. „Folgen“ erscheint in der Navigation nur mit Session; ohne Login führt der Follow-Button zur Anmeldeseite. `/folgt` leitet Gäste um.
 
 Profil und Avatar bearbeitet man unter Dashboard → Profil (`GET/PATCH /api/v1/me`).
 

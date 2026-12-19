@@ -26,13 +26,15 @@ Ein anderer Entwickler soll diesen Ablauf ohne Rückfrage vorführen können:
 2. Eine Person sieht sie im Programm und meldet sich an.  
 3. Der Veranstalter sieht Name und E-Mail in seiner Liste.  
 4. Eine zweite Anmeldung mit derselben Adresse wird abgelehnt.  
-5. Ist die Veranstaltung voll, kommt niemand mehr dazu.
+5. Ist die Veranstaltung voll, kommt niemand mehr dazu. Wer will, trägt sich auf die Warteliste ein. Wird ein Platz frei, rückt die erste wartende Person nach.
 
 ## Abgrenzung
 
 **Im MVP:** Konto und Login, Veranstaltungen anlegen/bearbeiten/absagen, öffentliches Programm mit Suche, Gastanmeldung, Kapazität, Teilnehmerliste (CSV), Merkliste im Browser.
 
-**Nicht enthalten:** Zahlung, Tickets, QR/Check-in, E-Mail-Versand, Selbststorno, Teilnehmerkonten. Details in [docs/mvp.md](docs/mvp.md).
+**Danach dazugekommen:** Warteliste bei vollem Termin, Platz freigeben, Tagesfilter in der Merkliste für angemeldete Personen. Das Freigeben prüft nur die E-Mail, keinen zweiten Nachweis.
+
+**Nicht enthalten:** Zahlung, Tickets, QR/Check-in, E-Mail-Versand, Teilnehmerkonten. Details in [docs/mvp.md](docs/mvp.md).
 
 ## Lokal starten
 

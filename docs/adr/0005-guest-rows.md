@@ -27,4 +27,6 @@ Eine globale eindeutige E-Mail wurde als Doppelanmeldungs-Schutz vorgeschlagen. 
 
 ## Konsequenzen
 
-Dieselbe Adresse kann auf mehreren Terminen stehen. Ein Selbststorno ist damit nicht „die Zeile mit dieser E-Mail löschen“, weil jeder, der die Adresse kennt, das könnte. Deshalb ist US-11 nicht im MVP. Ein späterer Storno braucht einen eigenen Nachweis, nicht die E-Mail allein.
+Dieselbe Adresse kann auf mehreren Terminen stehen. Ein Selbststorno ist damit nicht „die Zeile mit dieser E-Mail löschen“, weil jeder, der die Adresse kennt, das könnte. US-11 war deshalb nicht im MVP.
+
+Später gibt die Oberfläche den Platz frei, wenn dieselbe E-Mail genannt wird. Die Zeile bleibt und wird `cancelled`. Das ist die gebaute Vereinfachung, kein Besitz-Nachweis. Ein Storno, der die Person wirklich ausweist, braucht weiterhin einen eigenen Nachweis.

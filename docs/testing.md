@@ -1,6 +1,6 @@
 # Testen – CatchUp
 
-Stand: 18.12.2026.
+Stand: 19.12.2026.
 
 ## 1. Strategie
 
@@ -9,10 +9,10 @@ Getestet wird gegen die Akzeptanzkriterien aus [requirements.md](requirements.md
 | Ebene | Was | Wo |
 |---|---|---|
 | Unit | Zeitregeln, Passwort, E-Mail, Buchungsentscheidung, Sitzplätze, Like-Muster, Umrechnung Europe/Vienna, Avatare | `tests/domain.test.ts` |
-| Unit | Merkliste (Like, Gruppen, Monatsfilter) | `tests/likes.test.ts` |
+| Unit | Merkliste (Like, Gruppen, Monatsfilter, Tagesfilter in Europe/Vienna) | `tests/likes.test.ts` |
 | Unit | Folgen (Toggle, neue Termine, Merge Browser/Konto) | `tests/follows.test.ts` |
 | Integration, ein Ablauf | Konto, Veranstaltung, öffentliche Liste ohne E-Mails, Anmeldung, Dublette, Liste nur mit Session, Logout, erneuter Login | `tests/mvp-flow.test.ts` |
-| Integration, Grenzen | Falsches und unbekanntes Passwort mit demselben Text, Cross-Site, anonymer Schreibzugriff, genau voll, fremde Liste, zu kleine Platzzahl, Absage, wörtliche Suche nach `%` und `_` | `tests/rules.test.ts` |
+| Integration, Grenzen | Falsches und unbekanntes Passwort mit demselben Text, Cross-Site, anonymer Schreibzugriff, genau voll, fremde Liste, zu kleine Platzzahl, Absage, wörtliche Suche nach `%` und `_`, Warteliste rückt nach | `tests/rules.test.ts` |
 | Datenbank am Service vorbei | Insert über die Platzzahl, Update unter die Liste | zweiter Test in `tests/mvp-flow.test.ts` |
 
 Die Oberfläche ist nicht Teil der Coverage-Zahl. Sie wurde im Browser geprüft: Programm, Suche, leere Suche, Anmeldung, volle Veranstaltung, Login, Liste, Dublette, Validierung, schmale Breite, Merkliste-Filter, Folgen (Login-Pflicht).
@@ -42,7 +42,9 @@ Jeder Must-Fall hat mindestens einen Test, der den Zustand prüft und nicht nur 
 | NFR-03 Passwort nicht in der Antwort | Ablauf-Test, Körper enthält weder `password_hash` noch `$2` |
 | NFR-04 Regeln ohne Datenbank | `tests/domain.test.ts` |
 
-US-11 und US-12 haben keine Tests. Sie sind Could und nicht gebaut. Ein Test dafür wäre ein Test auf eine Funktion, die es nicht geben soll.
+| Warteliste | `moves the first waitlist person up when a seat is freed`: Eintrag vor dem vollen Termin ist 409, danach Position 1, Liste ohne Session 401, nach dem Freigeben ist die wartende Person `confirmed` und kein Platz frei |
+
+US-12 hat keine Tests. Mailversand ist nicht gebaut. Das Freigeben mit der E-Mail steckt im Wartelisten-Test. `POST .../waitlist/leave` hat noch keinen eigenen HTTP-Test.
 
 ## 3. Was die Tests absichtlich nicht nur „ausführen“
 
@@ -51,21 +53,24 @@ US-11 und US-12 haben keine Tests. Sie sind Could und nicht gebaut. Ein Test daf
 - Fremdes Bearbeiten: 404, der Titel bleibt der gesetzte.
 - Suche: `q=%` findet „100% Laut“ und nicht alle Titel. `q=___` findet nichts.
 - Passwort: die Antwort enthält weder `password_hash` noch `$2`.
+- Warteliste: nach dem Freigeben bleibt `seatsRemaining` 0, die erste Person ist `confirmed`, die freigegebene Anmeldung ist `cancelled`.
+- Tagesfilter: ein Termin kurz vor Mitternacht UTC kann in Wien schon der nächste Kalendertag sein.
 
 Ein Test, der nur prüft, dass der Handler keinen 500 wirft, steht nicht im Repository. So ein Test hatte die volle Veranstaltung ursprünglich als Erfolg durchgehen lassen können.
 
 ## 4. Metrik
 
-`npm run test:coverage` am 18.12.2026, **44 Tests**, alle grün. Gemessen sind `src/domain`, `src/services`, `src/lib` (ohne den Entwicklungs-Seed) und `src/app/api`.
+`npm run test:coverage` am 19.12.2026, **46 Tests**, alle grün. Gemessen sind `src/domain`, `src/services`, `src/lib` (ohne den Entwicklungs-Seed) und `src/app/api`.
 
 | | Anweisungen | Zweige | Funktionen | Zeilen |
 |---|---:|---:|---:|---:|
-| Gesamt dieser Menge | 70,19 % | 73,78 % | 86,20 % | 70,19 % |
+| Gesamt dieser Menge | 70,63 % | 71,58 % | 85,60 % | 70,63 % |
 | Buchungsregeln `registration.ts` | 95,23 % | 93,10 % | 100 % | 95,23 % |
 | Auth-Routen Login, Logout, Register | 100 % | 100 % | 100 % | 100 % |
-| Domain-Likes `likes.ts` | 100 % | 80,39 % | 100 % | 100 % |
+| Domain-Likes `likes.ts` | 100 % | 77,77 % | 100 % | 100 % |
+| Warteliste `GET/POST .../waitlist` | 100 % | 100 % | 100 % | 100 % |
 
-Die Zahl ist nicht die Qualität. Gegenüber früheren Läufen (~79 %) ist die Gesamtzahl gesunken, weil neue Module dazukamen, die noch keine HTTP-Tests haben: `follow-service`, `organizer-service` (Profil), `GET/PUT /me/follows`, `GET/PATCH /me`. Die Must-Regeln (Anmeldung, Kapazität, Auth, Eigentümer-Liste) bleiben hoch abgedeckt. Die Domain-Regeln für Folgen und Merkliste sind unit-getestet.
+Die Zahl ist nicht die Qualität. Sie bleibt niedriger, weil einige Module noch keine HTTP-Tests haben: `follow-service`, `organizer-service`, `GET/PUT /me/follows`, `GET/PATCH /me`, `POST .../waitlist/leave`. Die Must-Regeln (Anmeldung, Kapazität, Auth, Eigentümer-Liste) und das Nachrücken der Warteliste sind abgedeckt. Die Domain-Regeln für Folgen und Merkliste sind unit-getestet.
 
 `health` liegt bei 0, weil kein Test `select 1` aufruft. Der Endpunkt wurde beim Start geprüft und antwortet `{"status":"ok"}`. Ungenutzte Zweige in `mapDbError` sind die Datenbankfehler, die der Service schon vorher in eigene Fehler übersetzt. Der Trigger-Test sieht die Meldung `EVENT_FULL` direkt.
 

@@ -29,8 +29,12 @@ Basis `/api/v1`. JSON, Felder in `camelCase`. Zeiten sind ISO-8601 mit Offset od
 | POST | `/events/:id/cancel` | Eigentümer | US-05 |
 | POST | `/events/:id/registrations` | nein | US-06, US-07, US-08 |
 | GET | `/events/:id/registrations` | Eigentümer | US-09 |
+| POST | `/events/:id/registrations/leave` | nein | US-11 |
 | GET | `/events/:id/registrations/export` | Eigentümer | US-09 |
 | GET | `/events/:id/calendar` | nein | US-01 |
+| GET | `/events/:id/waitlist` | Eigentümer | Warteliste |
+| POST | `/events/:id/waitlist` | nein | Warteliste |
+| POST | `/events/:id/waitlist/leave` | nein | Warteliste |
 | GET | `/me` | ja | Profil |
 | PATCH | `/me` | ja | Profil, Avatar |
 | GET | `/me/events` | ja | US-04, US-05 |
@@ -120,14 +124,15 @@ Erfolg `201`:
 }
 ```
 
-`status` ist hier ein Wort der Antwort, keine Spalte. Die Zeile existiert oder sie existiert nicht.
+Die Zeile bekommt `status = confirmed`. Eine zuvor freigegebene Zeile derselben E-Mail wird wieder `confirmed`, statt eine zweite Zeile anzulegen.
 
 | Lage | Code |
 |---|---|
 | Name oder E-Mail ungültig | 400 `VALIDATION` |
 | Dieselbe E-Mail, auch in anderer Schreibweise | 409 `ALREADY_REGISTERED` |
 | Kein Platz mehr, auch bei zwei gleichzeitigen Requests | 409 `EVENT_FULL` |
-| Abgesagt oder schon begonnen | 409 `EVENT_NOT_BOOKABLE` |
+| Warteliste vorhanden, und diese E-Mail steht nicht darauf | 409 `WAITLIST_FIRST` |
+| Abgesagt, schon begonnen oder Anmeldeschluss vorbei | 409 `EVENT_NOT_BOOKABLE` |
 | Termin gibt es nicht | 404 `NOT_FOUND` |
 
 Der letzte erfolgreiche Platz meldet `seatsRemaining: 0`. Die nächste Anmeldung fügt keine Zeile hinzu.
@@ -137,12 +142,50 @@ Der letzte erfolgreiche Platz meldet `seatsRemaining: 0`. Die nächste Anmeldung
 ```json
 {
   "registrations": [
-    { "id": "…", "name": "Anna Müller", "email": "anna@example.com", "registeredAt": "2026-12-10T18:00:00.000Z" }
+    {
+      "id": "…",
+      "name": "Anna Müller",
+      "email": "anna@example.com",
+      "registeredAt": "2026-12-10T18:00:00.000Z",
+      "status": "confirmed",
+      "answer": null,
+      "note": null
+    }
   ]
 }
 ```
 
 Ohne Cookie `401`. Mit dem Cookie einer anderen Person `404`, und der Titel des Termins bleibt unverändert.
+
+## POST `/events/:id/registrations/leave`
+
+```json
+{ "email": "anna@example.com" }
+```
+
+Kein Cookie. Die bestätigte Anmeldung dieser E-Mail wird `cancelled`. Danach rückt die erste wartende Person nach, falls ein Platz frei ist und jemand wartet. Antwort `200` mit `promoted` wahr oder falsch. Keine aktive Anmeldung zu dieser Adresse: `404`.
+
+Das prüft nur die E-Mail. Wer die Adresse kennt, kann den Platz freigeben.
+
+## POST `/events/:id/waitlist`
+
+```json
+{ "name": "Anna Müller", "email": "anna@example.com" }
+```
+
+Nur wenn der Termin voll ist. Sonst `409 SEATS_FREE`. Erfolg `201` mit `position` und dem Text „Du stehst auf der Warteliste.“ Dieselbe Adresse schon wartend: `409 ALREADY_WAITING`. Schon angemeldet: `409 ALREADY_REGISTERED`.
+
+## GET `/events/:id/waitlist`
+
+Nur die zuordnende Person. Ohne Cookie `401`, fremd `404`. Antwort `{ "waitlist": [ { id, name, email, joinedAt, answer } ] }`, nur Einträge mit Status `waiting`, älteste zuerst.
+
+## POST `/events/:id/waitlist/leave`
+
+```json
+{ "email": "anna@example.com" }
+```
+
+Setzt den wartenden Eintrag auf `withdrawn`. Kein solcher Eintrag: `404`.
 
 ## GET `/events/:id/registrations/export`
 
