@@ -14,6 +14,7 @@ import {
 import { GET as exportRegistrations } from "../src/app/api/v1/events/[id]/registrations/export/route";
 import { GET as calendar } from "../src/app/api/v1/events/[id]/calendar/route";
 import { GET as listWaitlist, POST as joinWaitlist } from "../src/app/api/v1/events/[id]/waitlist/route";
+import { POST as leaveWaitlist } from "../src/app/api/v1/events/[id]/waitlist/leave/route";
 import { POST as leaveSeat } from "../src/app/api/v1/events/[id]/registrations/leave/route";
 import { sql } from "../src/lib/db";
 import { cookieFrom, eventBody, getRequest, jsonRequest, readBody } from "./helpers";
@@ -465,5 +466,29 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     const rows = (await readBody(people)).registrations as { email: string; status: string }[];
     expect(rows.find((person) => person.email === "wartend@example.com")?.status).toBe("confirmed");
     expect(rows.find((person) => person.email === "erste@example.com")?.status).toBe("cancelled");
+
+    const again = await joinWaitlist(
+      jsonRequest(`http://catchup.test/api/v1/events/${event.id}/waitlist`, {
+        name: "Späte Person",
+        email: "spaet@example.com",
+      }),
+      context,
+    );
+    expect(again.status).toBe(201);
+
+    const withdrawn = await leaveWaitlist(
+      jsonRequest(`http://catchup.test/api/v1/events/${event.id}/waitlist/leave`, {
+        email: "spaet@example.com",
+      }),
+      context,
+    );
+    expect(withdrawn.status).toBe(200);
+
+    const afterLeave = await listWaitlist(
+      getRequest(`http://catchup.test/api/v1/events/${event.id}/waitlist`, cookie),
+      context,
+    );
+    const waiting = (await readBody(afterLeave)).waitlist as { email: string }[];
+    expect(waiting.some((person) => person.email === "spaet@example.com")).toBe(false);
   });
 });

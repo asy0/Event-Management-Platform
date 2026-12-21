@@ -1,6 +1,6 @@
 # Testen – CatchUp
 
-Stand: 19.12.2026.
+Stand: 21.12.2026.
 
 ## 1. Strategie
 
@@ -14,14 +14,17 @@ Getestet wird gegen die Akzeptanzkriterien aus [requirements.md](requirements.md
 | Integration, ein Ablauf | Konto, Veranstaltung, öffentliche Liste ohne E-Mails, Anmeldung, Dublette, Liste nur mit Session, Logout, erneuter Login | `tests/mvp-flow.test.ts` |
 | Integration, Grenzen | Falsches und unbekanntes Passwort mit demselben Text, Cross-Site, anonymer Schreibzugriff, genau voll, fremde Liste, zu kleine Platzzahl, Absage, wörtliche Suche nach `%` und `_`, Warteliste rückt nach | `tests/rules.test.ts` |
 | Datenbank am Service vorbei | Insert über die Platzzahl, Update unter die Liste | zweiter Test in `tests/mvp-flow.test.ts` |
+| End-to-End, Browser | Arbeitsbereich ohne Session, gleicher Login-Fehler, Konto, Termin, Suche, Gastanmeldung, Dublette, volle Plätze, Warteliste, Verlassen, Freigeben, Liste | `e2e/access.spec.ts`, `e2e/booking.spec.ts` |
 
-Die Oberfläche ist nicht Teil der Coverage-Zahl. Sie wurde im Browser geprüft: Programm, Suche, leere Suche, Anmeldung, volle Veranstaltung, Login, Liste, Dublette, Validierung, schmale Breite, Merkliste-Filter, Folgen (Login-Pflicht).
+Die Oberfläche ist nicht Teil der Coverage-Zahl. Playwright prüft den Ablauf im Browser: Arbeitsbereich ohne Session, Login-Fehler, Termin anlegen, Suche, Anmeldung, Dublette, Warteliste und die Liste des Veranstalters. Schmale Breite, Merkliste-Filter und Folgen wurden zusätzlich von Hand im Browser angesehen.
+
+Einmalig für die Browser-Tests: `npx playwright install chromium`. Danach `npm run test:e2e`. Der Lauf startet die App selbst auf Port 3851, mit `CATCHUP_DB=memory` und ohne `DATABASE_URL`, damit er nicht die Online-Datenbank trifft.
 
 **NFR-01 (Bedienbarkeit):** Im Browser ist das Anmeldeformular auf der Detailseite einer buchbaren Veranstaltung ohne weiteren Navigationsschritt erreichbar; Pflichtfelder haben Beschriftungen.
 
 **NFR-02 (Antwortzeit):** `GET /api/v1/events` und `GET /api/v1/events/:id` antworten lokal unter zwei Sekunden (Obergrenze für die Demo).
 
-Werkzeug ist Vitest 3. Die Testdatenbank ist PGlite im Speicher (`CATCHUP_DB=memory`). Jeder Test leert die Tabellen. Nichts davon braucht einen bestimmten Rechner oder eine laufende PostgreSQL-Installation. `npm test` reicht.
+Werkzeug für Unit und Integration ist Vitest 3. Die Testdatenbank ist PGlite im Speicher (`CATCHUP_DB=memory`). Jeder Test leert die Tabellen. Nichts davon braucht einen bestimmten Rechner oder eine laufende PostgreSQL-Installation. `npm test` reicht. Die Browser-Tests nutzen Playwright und Chromium.
 
 ## 2. Rückverfolgbarkeit
 
@@ -42,9 +45,9 @@ Jeder Must-Fall hat mindestens einen Test, der den Zustand prüft und nicht nur 
 | NFR-03 Passwort nicht in der Antwort | Ablauf-Test, Körper enthält weder `password_hash` noch `$2` |
 | NFR-04 Regeln ohne Datenbank | `tests/domain.test.ts` |
 
-| Warteliste | `moves the first waitlist person up when a seat is freed`: Eintrag vor dem vollen Termin ist 409, danach Position 1, Liste ohne Session 401, nach dem Freigeben ist die wartende Person `confirmed` und kein Platz frei |
+| Warteliste | `moves the first waitlist person up when a seat is freed`: Eintrag vor dem vollen Termin ist 409, danach Position 1, Liste ohne Session 401, nach dem Freigeben ist die wartende Person `confirmed` und kein Platz frei. Danach trägt sich eine weitere Person ein und verlässt die Warteliste wieder. Der Browser-Test geht denselben Weg über die Formulare. |
 
-US-12 hat keine Tests. Mailversand ist nicht gebaut. Das Freigeben mit der E-Mail steckt im Wartelisten-Test. `POST .../waitlist/leave` hat noch keinen eigenen HTTP-Test.
+US-12 hat keine Tests. Mailversand ist nicht gebaut. Das Freigeben mit der E-Mail steckt im Wartelisten-Test und im Browser-Test.
 
 ## 3. Was die Tests absichtlich nicht nur „ausführen“
 
@@ -60,19 +63,20 @@ Ein Test, der nur prüft, dass der Handler keinen 500 wirft, steht nicht im Repo
 
 ## 4. Metrik
 
-`npm run test:coverage` am 19.12.2026, **46 Tests**, alle grün. Gemessen sind `src/domain`, `src/services`, `src/lib` (ohne den Entwicklungs-Seed) und `src/app/api`.
+`npm run test:coverage` am 21.12.2026, **46 Tests**, alle grün. Gemessen sind `src/domain`, `src/services`, `src/lib` (ohne den Entwicklungs-Seed) und `src/app/api`. Die vier Browser-Tests laufen getrennt mit `npm run test:e2e` und ändern diese Zahl nicht.
 
 | | Anweisungen | Zweige | Funktionen | Zeilen |
 |---|---:|---:|---:|---:|
-| Gesamt dieser Menge | 70,63 % | 71,58 % | 85,60 % | 70,63 % |
+| Gesamt dieser Menge | 71,57 % | 71,47 % | 87,09 % | 71,57 % |
 | Buchungsregeln `registration.ts` | 95,23 % | 93,10 % | 100 % | 95,23 % |
 | Auth-Routen Login, Logout, Register | 100 % | 100 % | 100 % | 100 % |
 | Domain-Likes `likes.ts` | 100 % | 77,77 % | 100 % | 100 % |
 | Warteliste `GET/POST .../waitlist` | 100 % | 100 % | 100 % | 100 % |
+| Warteliste verlassen `POST .../waitlist/leave` | 100 % | 100 % | 100 % | 100 % |
 
-Die Zahl ist nicht die Qualität. Sie bleibt niedriger, weil einige Module noch keine HTTP-Tests haben: `follow-service`, `organizer-service`, `GET/PUT /me/follows`, `GET/PATCH /me`, `POST .../waitlist/leave`. Die Must-Regeln (Anmeldung, Kapazität, Auth, Eigentümer-Liste) und das Nachrücken der Warteliste sind abgedeckt. Die Domain-Regeln für Folgen und Merkliste sind unit-getestet.
+Die Zahl ist nicht die Qualität. Sie bleibt niedriger, weil einige Module noch keine HTTP-Tests haben: `follow-service`, `organizer-service`, `GET/PUT /me/follows`, `GET/PATCH /me`. Die Must-Regeln (Anmeldung, Kapazität, Auth, Eigentümer-Liste) und das Nachrücken der Warteliste sind abgedeckt. Die Domain-Regeln für Folgen und Merkliste sind unit-getestet. Die etwa 70 Prozent beziehen sich nur auf diese gemessene Menge, nicht auf die Seiten und Formulare.
 
-`health` liegt bei 0, weil kein Test `select 1` aufruft. Der Endpunkt wurde beim Start geprüft und antwortet `{"status":"ok"}`. Ungenutzte Zweige in `mapDbError` sind die Datenbankfehler, die der Service schon vorher in eigene Fehler übersetzt. Der Trigger-Test sieht die Meldung `EVENT_FULL` direkt.
+`health` liegt in der Vitest-Zahl bei 0, weil kein Vitest-Test `select 1` aufruft. Der Browser-Lauf fragt `/api/v1/health` beim Start und wartet auf `{"status":"ok"}`. Ungenutzte Zweige in `mapDbError` sind die Datenbankfehler, die der Service schon vorher in eigene Fehler übersetzt. Der Trigger-Test sieht die Meldung `EVENT_FULL` direkt.
 
 Niedrige Coverage an der Oberfläche wäre leicht zu erhöhen und würde nichts über die Platzregel sagen. Deshalb ist die Oberfläche nicht in der Zahl.
 

@@ -7,6 +7,7 @@ export default defineConfig({
     fileParallelism: false,
     sequence: { concurrent: false },
     setupFiles: ["./tests/setup.ts"],
+    exclude: ["**/node_modules/**", "**/e2e/**"],
     env: {
       CATCHUP_DB: "memory",
       DATABASE_URL: "",

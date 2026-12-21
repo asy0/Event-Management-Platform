@@ -37,7 +37,7 @@ Die Beispielkonten entstehen nur in der Entwicklung und nur, wenn noch kein Vera
 | `DATABASE_URL` | PostgreSQL. Leer: PGlite. |
 | `DATABASE_URL_UNPOOLED` | Direkte Verbindung für die Migration, falls der Pooler keine Session-Sperren hält. |
 | `PORT` | Port von `npm start`. Die Entwicklung nutzt 3847. |
-| `CATCHUP_DB=memory` | Testlauf, eigene Datenbank im Speicher. |
+| `CATCHUP_DB=memory` | Testlauf und Browser-Tests, eigene Datenbank im Speicher. |
 
 Keine Zugangsdaten im Quelltext. Die öffentlichen Beispieltermine stehen in der Migration. Der Hash der zugehörigen Veranstalterzeilen passt zu keinem bekannten Passwort. Ein Seed, der Konten anlegen könnte, läuft nur bei `NODE_ENV=development` und nur, wenn noch kein Veranstalter existiert.
 

@@ -58,9 +58,12 @@ DATABASE_URL='postgres://…' npm run migrate
 ```bash
 npm test
 npm run test:coverage
+npm run test:e2e
 npm run lint
 npm run build
 ```
+
+`npm test` prüft Regeln und die API. `npm run test:coverage` misst dabei nur Domain, Services, ausgewählte Hilfsdateien und die API, nicht die Seiten. Zuletzt lagen die Anweisungen bei 71,57 %. Die Browser-Tests brauchen einmal `npx playwright install chromium`. Sie starten die App selbst und nutzen eine Datenbank im Speicher.
 
 ## Online
 
@@ -75,6 +78,7 @@ src/lib           Datenbank, Session, Passwort
 src/app           Oberfläche und /api/v1
 migrations        Schema
 tests             Unit- und Integrationstests
+e2e               Browser-Tests
 docs              Phasen 1 bis 4
 ```
 
