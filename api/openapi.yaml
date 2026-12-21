@@ -1,0 +1,379 @@
+openapi: 3.1.0
+info:
+  title: CatchUp API
+  version: 1.0.0
+  description: >-
+    Vertrag der Schnittstelle unter /api/v1. Die Session steckt im Cookie
+    catchup_session. Schreibende Aufrufe brauchen den Header x-catchup-request: 1.
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      summary: Prüft, ob die Datenbank antwortet
+      responses:
+        "200":
+          description: Die Anwendung kann die Datenbank erreichen
+  /auth/register:
+    post:
+      summary: Konto anlegen
+      parameters:
+        - $ref: "#/components/parameters/RequestMark"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: Konto angelegt, Session-Cookie gesetzt
+        "400":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+  /auth/login:
+    post:
+      summary: Anmelden
+      parameters:
+        - $ref: "#/components/parameters/RequestMark"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Angemeldet, Session-Cookie gesetzt
+        "401":
+          $ref: "#/components/responses/Error"
+        "429":
+          description: Nach fünf Fehlversuchen für 15 Minuten gesperrt
+  /auth/logout:
+    post:
+      summary: Abmelden
+      parameters:
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "200":
+          description: Session gelöscht
+  /auth/session:
+    get:
+      summary: Aktuelle Session lesen
+      responses:
+        "200":
+          description: Angemeldete Person
+        "401":
+          $ref: "#/components/responses/Error"
+  /events:
+    get:
+      summary: Öffentliches Programm
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Kommende, veröffentlichte Termine ohne Gast-E-Mails
+    post:
+      summary: Termin anlegen
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "201":
+          description: Termin veröffentlicht
+        "401":
+          $ref: "#/components/responses/Error"
+  /events/{id}:
+    get:
+      summary: Öffentliche Detailansicht
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+      responses:
+        "200":
+          description: Termin ohne Gast-E-Mails
+        "404":
+          $ref: "#/components/responses/Error"
+    patch:
+      summary: Eigenen Termin ändern
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "200":
+          description: Termin geändert
+        "404":
+          $ref: "#/components/responses/Error"
+  /events/{id}/cancel:
+    post:
+      summary: Eigenen Termin absagen
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "200":
+          description: Termin abgesagt, Datensatz bleibt
+  /events/{id}/registrations:
+    get:
+      summary: Teilnehmerliste
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+      responses:
+        "200":
+          description: Name und E-Mail der Anmeldungen
+        "404":
+          $ref: "#/components/responses/Error"
+    post:
+      summary: Gastplatz buchen
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "201":
+          description: Platz vergeben
+        "409":
+          description: Dublette, voll oder Warteliste zuerst
+  /events/{id}/registrations/leave:
+    post:
+      summary: Eigenen Platz mit der E-Mail freigeben
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "200":
+          description: Platz frei, Warteliste rückt nach wenn jemand wartet
+  /events/{id}/registrations/{registrationId}:
+    patch:
+      summary: Notiz zur Anmeldung
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/RequestMark"
+        - name: registrationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Notiz gespeichert
+  /events/{id}/registrations/{registrationId}/cancel:
+    post:
+      summary: Platz durch den Veranstalter freigeben
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/RequestMark"
+        - name: registrationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Anmeldung abgesagt
+  /events/{id}/registrations/add:
+    post:
+      summary: Person durch den Veranstalter nachtragen
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "201":
+          description: Person eingetragen
+  /events/{id}/registrations/export:
+    get:
+      summary: Teilnehmerliste als CSV
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+      responses:
+        "200":
+          description: CSV mit Name, E-Mail und Zeitpunkt
+  /events/{id}/calendar:
+    get:
+      summary: Termin als Kalenderdatei
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+      responses:
+        "200":
+          description: ICS
+  /events/{id}/waitlist:
+    get:
+      summary: Warteliste des eigenen Termins
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+      responses:
+        "200":
+          description: Wartende Personen
+        "401":
+          $ref: "#/components/responses/Error"
+    post:
+      summary: Auf die Warteliste
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "201":
+          description: Eingetragen, mit Position
+        "409":
+          description: Noch Plätze frei oder schon eingetragen
+  /events/{id}/waitlist/leave:
+    post:
+      summary: Warteliste verlassen
+      parameters:
+        - $ref: "#/components/parameters/EventId"
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "200":
+          description: Eintrag zurückgezogen
+  /me:
+    get:
+      summary: Eigenes Profil
+      security:
+        - session: []
+      responses:
+        "200":
+          description: Profil ohne Passwort-Hash
+        "401":
+          $ref: "#/components/responses/Error"
+    patch:
+      summary: Profil ändern
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "200":
+          description: Profil gespeichert
+    delete:
+      summary: Konto löschen
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/RequestMark"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+      responses:
+        "200":
+          description: Konto, Termine und zugehörige Anmeldungen entfernt
+        "401":
+          $ref: "#/components/responses/Error"
+  /me/events:
+    get:
+      summary: Eigene Termine
+      security:
+        - session: []
+      responses:
+        "200":
+          description: Eigene Termine, auch abgesagt und vorbei
+  /me/follows:
+    get:
+      summary: Folgen am Konto
+      security:
+        - session: []
+      responses:
+        "200":
+          description: Gefolgte Veranstalter
+    put:
+      summary: Folgen am Konto ersetzen
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/RequestMark"
+      responses:
+        "200":
+          description: Gespeicherte Folgen
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: catchup_session
+  parameters:
+    EventId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RequestMark:
+      name: x-catchup-request
+      in: header
+      required: true
+      schema:
+        type: string
+        enum: ["1"]
+  responses:
+    Error:
+      description: Fehler im einheitlichen Format
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorBody"
+  schemas:
+    RegisterBody:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 10
+    LoginBody:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
