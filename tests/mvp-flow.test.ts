@@ -12,7 +12,15 @@ import {
   POST as registerGuest,
 } from "../src/app/api/v1/events/[id]/registrations/route";
 import { sql } from "../src/lib/db";
-import { cookieFrom, eventBody, getRequest, jsonRequest, readBody } from "./helpers";
+import {
+  CSRF_TOKEN,
+  cookieFrom,
+  eventBody,
+  getRequest,
+  jsonRequest,
+  readBody,
+  withCsrfCookie,
+} from "./helpers";
 
 async function openAccount(email: string) {
   const response = await registerAccount(
@@ -106,7 +114,11 @@ describe("integration: one complete registration", () => {
     const closed = await logout(
       new Request("http://catchup.test/api/v1/auth/logout", {
         method: "POST",
-        headers: { cookie, "x-catchup-request": "1" },
+        headers: {
+          cookie: withCsrfCookie(cookie),
+          "x-catchup-request": "1",
+          "x-catchup-csrf": CSRF_TOKEN,
+        },
       }),
     );
     expect(

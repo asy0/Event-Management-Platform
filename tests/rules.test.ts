@@ -17,7 +17,15 @@ import { GET as listWaitlist, POST as joinWaitlist } from "../src/app/api/v1/eve
 import { POST as leaveWaitlist } from "../src/app/api/v1/events/[id]/waitlist/leave/route";
 import { POST as leaveSeat } from "../src/app/api/v1/events/[id]/registrations/leave/route";
 import { sql } from "../src/lib/db";
-import { cookieFrom, eventBody, getRequest, jsonRequest, readBody } from "./helpers";
+import {
+  CSRF_TOKEN,
+  cookieFrom,
+  eventBody,
+  getRequest,
+  jsonRequest,
+  readBody,
+  withCsrfCookie,
+} from "./helpers";
 
 async function organizer(email: string) {
   const response = await registerAccount(
@@ -79,13 +87,36 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          cookie,
+          cookie: withCsrfCookie(cookie),
+          "x-catchup-csrf": CSRF_TOKEN,
         },
         body: JSON.stringify(eventBody()),
       }),
     );
     expect(missingHeader.status).toBe(403);
     expect((await readBody(missingHeader)).error?.code).toBe("CROSS_SITE");
+
+    const missingToken = await createEvent(
+      new Request("http://catchup.test/api/v1/events", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie: withCsrfCookie(cookie),
+          "x-catchup-request": "1",
+        },
+        body: JSON.stringify(eventBody()),
+      }),
+    );
+    expect(missingToken.status).toBe(403);
+    expect((await readBody(missingToken)).error?.code).toBe("CROSS_SITE");
+
+    const wrongToken = await createEvent(
+      jsonRequest("http://catchup.test/api/v1/events", eventBody(), cookie, {
+        "x-catchup-csrf": "anderes-token-mit-32-zeichen-xx",
+      }),
+    );
+    expect(wrongToken.status).toBe(403);
+    expect((await readBody(wrongToken)).error?.code).toBe("CROSS_SITE");
 
     const allowed = await createEvent(
       jsonRequest("http://catchup.test/api/v1/events", eventBody(), cookie),
@@ -111,7 +142,12 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     const broken = await registerAccount(
       new Request("http://catchup.test/api/v1/auth/register", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-catchup-request": "1" },
+        headers: {
+          "content-type": "application/json",
+          "x-catchup-request": "1",
+          "x-catchup-csrf": CSRF_TOKEN,
+          cookie: withCsrfCookie(),
+        },
         body: "{",
       }),
     );
@@ -217,7 +253,11 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     const cancelled = await cancelEvent(
       new Request(`http://catchup.test/api/v1/events/${event.id}/cancel`, {
         method: "POST",
-        headers: { cookie, "x-catchup-request": "1" },
+        headers: {
+          cookie: withCsrfCookie(cookie),
+          "x-catchup-request": "1",
+          "x-catchup-csrf": CSRF_TOKEN,
+        },
       }),
       { params: Promise.resolve({ id: event.id }) },
     );
@@ -304,7 +344,11 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     const cancelled = await cancelEvent(
       new Request(`http://catchup.test/api/v1/events/${event.id}/cancel`, {
         method: "POST",
-        headers: { cookie, "x-catchup-request": "1" },
+        headers: {
+          cookie: withCsrfCookie(cookie),
+          "x-catchup-request": "1",
+          "x-catchup-csrf": CSRF_TOKEN,
+        },
       }),
       context,
     );
@@ -374,7 +418,14 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     const released = await releaseSeat(
       new Request(
         `http://catchup.test/api/v1/events/${event.id}/registrations/${registrationId}/cancel`,
-        { method: "POST", headers: { cookie, "x-catchup-request": "1" } },
+        {
+          method: "POST",
+          headers: {
+            cookie: withCsrfCookie(cookie),
+            "x-catchup-request": "1",
+            "x-catchup-csrf": CSRF_TOKEN,
+          },
+        },
       ),
       { params: Promise.resolve({ id: event.id, registrationId }) },
     );

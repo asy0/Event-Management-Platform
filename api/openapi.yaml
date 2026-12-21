@@ -4,7 +4,8 @@ info:
   version: 1.0.0
   description: >-
     Vertrag der Schnittstelle unter /api/v1. Die Session steckt im Cookie
-    catchup_session. Schreibende Aufrufe brauchen den Header x-catchup-request: 1.
+    catchup_session. Schreibende Aufrufe brauchen den Header x-catchup-request: 1
+    und den Header x-catchup-csrf mit demselben Wert wie das Cookie catchup_csrf.
 servers:
   - url: /api/v1
 security: []
@@ -15,11 +16,18 @@ paths:
       responses:
         "200":
           description: Die Anwendung kann die Datenbank erreichen
+  /auth/csrf:
+    get:
+      summary: CSRF-Token ausgeben
+      responses:
+        "200":
+          description: Token und Cookie catchup_csrf
   /auth/register:
     post:
       summary: Konto anlegen
       parameters:
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       requestBody:
         required: true
         content:
@@ -38,6 +46,7 @@ paths:
       summary: Anmelden
       parameters:
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       requestBody:
         required: true
         content:
@@ -56,6 +65,7 @@ paths:
       summary: Abmelden
       parameters:
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
           description: Session gelöscht
@@ -88,6 +98,7 @@ paths:
         - session: []
       parameters:
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "201":
           description: Termin veröffentlicht
@@ -110,6 +121,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
           description: Termin geändert
@@ -123,6 +135,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
           description: Termin abgesagt, Datensatz bleibt
@@ -143,6 +156,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "201":
           description: Platz vergeben
@@ -154,6 +168,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
           description: Platz frei, Warteliste rückt nach wenn jemand wartet
@@ -165,6 +180,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
         - name: registrationId
           in: path
           required: true
@@ -182,6 +198,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
         - name: registrationId
           in: path
           required: true
@@ -199,6 +216,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "201":
           description: Person eingetragen
@@ -237,6 +255,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "201":
           description: Eingetragen, mit Position
@@ -248,6 +267,7 @@ paths:
       parameters:
         - $ref: "#/components/parameters/EventId"
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
           description: Eintrag zurückgezogen
@@ -267,6 +287,7 @@ paths:
         - session: []
       parameters:
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
           description: Profil gespeichert
@@ -276,6 +297,7 @@ paths:
         - session: []
       parameters:
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       requestBody:
         required: true
         content:
@@ -313,6 +335,7 @@ paths:
         - session: []
       parameters:
         - $ref: "#/components/parameters/RequestMark"
+        - $ref: "#/components/parameters/CsrfToken"
       responses:
         "200":
           description: Gespeicherte Folgen
@@ -337,6 +360,13 @@ components:
       schema:
         type: string
         enum: ["1"]
+    CsrfToken:
+      name: x-catchup-csrf
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 32
   responses:
     Error:
       description: Fehler im einheitlichen Format

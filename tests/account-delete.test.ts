@@ -6,7 +6,15 @@ import { GET as getEvent } from "../src/app/api/v1/events/[id]/route";
 import { POST as registerGuest } from "../src/app/api/v1/events/[id]/registrations/route";
 import { DELETE as deleteAccount, GET as getProfile } from "../src/app/api/v1/me/route";
 import { sql } from "../src/lib/db";
-import { cookieFrom, eventBody, getRequest, jsonRequest, readBody } from "./helpers";
+import {
+  CSRF_TOKEN,
+  cookieFrom,
+  eventBody,
+  getRequest,
+  jsonRequest,
+  readBody,
+  withCsrfCookie,
+} from "./helpers";
 
 async function organizer(email: string) {
   const response = await registerAccount(
@@ -26,7 +34,8 @@ function deleteRequest(cookie: string, password: string) {
     headers: {
       "content-type": "application/json",
       "x-catchup-request": "1",
-      cookie,
+      "x-catchup-csrf": CSRF_TOKEN,
+      cookie: withCsrfCookie(cookie),
     },
     body: JSON.stringify({ password }),
   });

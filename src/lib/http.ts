@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AppError } from "@/domain/errors";
+import { CSRF_HEADER, csrfTokenFromRequest, csrfTokensMatch } from "@/lib/csrf";
 
 export function json(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, { status });
@@ -68,6 +69,17 @@ export function mutation<Args extends unknown[]>(
       );
     }
     if (req.headers.get(REQUEST_HEADER) !== "1") {
+      return json(
+        {
+          error: {
+            code: "CROSS_SITE",
+            message: "Diese Anfrage kommt nicht von der Anwendung.",
+          },
+        },
+        403,
+      );
+    }
+    if (!csrfTokensMatch(csrfTokenFromRequest(req), req.headers.get(CSRF_HEADER))) {
       return json(
         {
           error: {

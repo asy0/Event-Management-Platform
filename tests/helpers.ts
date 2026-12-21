@@ -1,3 +1,10 @@
+export const CSRF_TOKEN = "test-csrf-token-value-32charsxxx";
+
+export function withCsrfCookie(cookie?: string) {
+  const csrf = `catchup_csrf=${CSRF_TOKEN}`;
+  return cookie ? `${cookie}; ${csrf}` : csrf;
+}
+
 export function eventBody(overrides: Record<string, unknown> = {}) {
   const start = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
@@ -24,7 +31,8 @@ export function jsonRequest(
     headers: {
       "content-type": "application/json",
       "x-catchup-request": "1",
-      ...(cookie ? { cookie } : {}),
+      "x-catchup-csrf": CSRF_TOKEN,
+      cookie: withCsrfCookie(cookie),
       ...headers,
     },
     body: JSON.stringify(body),

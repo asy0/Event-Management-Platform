@@ -9,7 +9,15 @@ import { GET as getProfile, PATCH as updateProfile } from "../src/app/api/v1/me/
 import { GET as listOwn } from "../src/app/api/v1/me/events/route";
 import { GET as listFollows, PUT as replaceFollows } from "../src/app/api/v1/me/follows/route";
 import { getPublicOrganizer } from "../src/services/organizer-service";
-import { cookieFrom, eventBody, getRequest, jsonRequest, readBody } from "./helpers";
+import {
+  CSRF_TOKEN,
+  cookieFrom,
+  eventBody,
+  getRequest,
+  jsonRequest,
+  readBody,
+  withCsrfCookie,
+} from "./helpers";
 
 async function organizer(email: string, name = "Jonas Leitner") {
   const response = await registerAccount(
@@ -33,7 +41,8 @@ function patchRequest(url: string, body: unknown, cookie?: string) {
     headers: {
       "content-type": "application/json",
       "x-catchup-request": "1",
-      ...(cookie ? { cookie } : {}),
+      "x-catchup-csrf": CSRF_TOKEN,
+      cookie: withCsrfCookie(cookie),
     },
     body: JSON.stringify(body),
   });
@@ -111,7 +120,8 @@ describe("health, profile, follows and notes", () => {
         headers: {
           "content-type": "application/json",
           "x-catchup-request": "1",
-          cookie: follower.cookie,
+          "x-catchup-csrf": CSRF_TOKEN,
+          cookie: withCsrfCookie(follower.cookie),
         },
         body: JSON.stringify({
           follows: [
