@@ -9,7 +9,7 @@ Basis `/api/v1`. JSON, Felder in `camelCase`. Zeiten sind ISO-8601 mit Offset od
 ## Regeln, die für alle Routen gelten
 
 - Der Körper wird nur gelesen, wenn die Route ihn erwartet, und nur bis 100 KB. Größer: `413 VALIDATION`. Kein JSON: `400 VALIDATION`.
-- Schreibende Routen (`mutation`) antworten `403 CROSS_SITE`, wenn `Sec-Fetch-Site` gesetzt ist und weder `same-origin` noch `none` ist. Fehlt der Header, bleibt dieser Teil der Prüfung erlaubt. Zusätzlich muss der Header `x-catchup-request: 1` gesetzt sein. Fehlt er, ist die Antwort ebenfalls `403 CROSS_SITE`. Die Oberfläche setzt ihn bei jedem schreibenden Aufruf.
+- Schreibende Routen (`mutation`) antworten `403 CROSS_SITE`, wenn `Sec-Fetch-Site` gesetzt ist und weder `same-origin` noch `none` ist. Fehlt der Header, bleibt dieser Teil der Prüfung erlaubt. Zusätzlich müssen `x-catchup-request: 1` und `x-catchup-csrf` gesetzt sein. Der CSRF-Wert muss dem Cookie `catchup_csrf` entsprechen. Fehlt eines davon oder weicht das Token ab, ist die Antwort ebenfalls `403 CROSS_SITE`. Die Seite setzt das Cookie, die Oberfläche liest es und schickt es mit. `GET /auth/csrf` gibt dasselbe Token als JSON aus.
 - Der Vertrag dazu steht in [api/openapi.yaml](../api/openapi.yaml).
 - Die Session steckt im Cookie `catchup_session`. Die Anwendung liest die Person aus diesem Cookie, nie aus einem Feld im Körper.
 - Eine fremde Veranstaltung ist für Bearbeitung und Liste `404 NOT_FOUND`, nicht `403`. Eine ungültige UUID ist derselbe 404.
@@ -23,6 +23,7 @@ Basis `/api/v1`. JSON, Felder in `camelCase`. Zeiten sind ISO-8601 mit Offset od
 | POST | `/auth/login` | setzt sie | US-02 |
 | POST | `/auth/logout` | löscht sie | US-02 |
 | GET | `/auth/session` | liest sie | US-02 |
+| GET | `/auth/csrf` | nein | CSRF-Token |
 | GET | `/events` | nein | US-01, US-10 |
 | POST | `/events` | ja | US-03 |
 | GET | `/events/:id` | nein | US-01 |
@@ -66,9 +67,13 @@ Basis `/api/v1`. JSON, Felder in `camelCase`. Zeiten sind ISO-8601 mit Offset od
 
 `bookable` ist wahr, wenn der Termin veröffentlicht ist, in der Zukunft liegt und noch einen Platz hat. Volle Termine bleiben im Programm, `bookable` ist dann falsch.
 
+## GET `/auth/csrf`
+
+Gibt `{ "token": "…" }` aus und setzt das Cookie `catchup_csrf`. Ein schon vorhandenes gültiges Token bleibt. Das Cookie ist nicht `HttpOnly`, damit die Oberfläche den Wert lesen kann. Es gilt `SameSite=Lax`.
+
 ## POST `/auth/register` und `/auth/login`
 
-Register-Körper: `name` (2–100), `email`, `password` (mindestens 10 Zeichen, ein Buchstabe und eine Ziffer).
+Register-Körper: `name` (2–100), `email`, `password` (mindestens 10 Zeichen, ein Buchstabe und eine Ziffer). Von derselben Adresse sind höchstens 10 neue Konten in einer Stunde möglich, insgesamt höchstens 60. Darüber antwortet die Route `429 REGISTRATION_LIMITED`.
 
 Login-Körper: `email`, `password`. Unbekannt und falsch liefern denselben Text und `401 UNAUTHENTICATED`. Eine schon vergebene Adresse beim Registrieren: `409 EMAIL_TAKEN`.
 

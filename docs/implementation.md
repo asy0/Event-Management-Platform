@@ -18,7 +18,7 @@ Abweichung von einem kurz erwogenen Express-Entwurf: dort lagen SQL, Validierung
 
 Ist der Termin voll, nimmt `joinWaitlist` die Person auf. Die Warteliste geht nur, wenn kein Platz mehr frei ist. Wird ein Platz frei, weil der Gast oder die veranstaltende Person ihn freigibt, oder weil die Platzzahl steigt, ruft der Service `promoteWaitlist` in derselben Transaktion. Die erste Person mit Status `waiting` wird `confirmed`, ihr Wartelisteneintrag `promoted`. Solange jemand wartet, darf eine neue Direktanmeldung den freien Platz nicht überspringen. Ausnahme: die E-Mail steht selbst auf der Warteliste.
 
-Passwörter hasht bcrypt. Die Session-ID ist Zufall, die Zeile liegt in `sessions`. Ein Login ersetzt ältere Sessions desselben Kontos. Fünf Fehlversuche sperren die Adresse für 15 Minuten, auch wenn es zu der Adresse kein Konto gibt. Das Konto lässt sich unter Profil mit dem Passwort löschen. Dabei verschwinden die eigenen Termine und deren Anmeldungen.
+Passwörter hasht bcrypt. Die Session-ID ist Zufall, die Zeile liegt in `sessions`. Ein Login ersetzt ältere Sessions desselben Kontos. Fünf Fehlversuche sperren die Adresse für 15 Minuten, auch wenn es zu der Adresse kein Konto gibt. Schreibende Aufrufe prüfen das CSRF-Token. Die Registrierung zählt neue Konten pro Anschluss. Das Konto lässt sich unter Profil mit dem Passwort löschen. Dabei verschwinden die eigenen Termine und deren Anmeldungen.
 
 ## 4. Oberfläche
 

@@ -70,7 +70,7 @@ flowchart LR
 | Anwendungsfälle | `src/services` | Transaktionen öffnen, Regeln aufrufen, Zeilen lesen und schreiben. |
 | Datenbank | `src/lib/db.ts` | SQL ausführen. Mit `DATABASE_URL` PostgreSQL, sonst PGlite. |
 | Session und Passwort | `src/lib/session.ts`, `src/lib/password.ts` | Cookie-Wert erzeugen, Hash prüfen. |
-| HTTP | `src/app/api/v1` | JSON, Statuscodes, Cookie, `Sec-Fetch-Site`, `x-catchup-request`. Kein SQL. |
+| HTTP | `src/app/api/v1` | JSON, Statuscodes, Cookie, `Sec-Fetch-Site`, `x-catchup-request`, `x-catchup-csrf`. Kein SQL. |
 | Oberfläche | `src/app`, `src/components` | Darstellung und Formulare. |
 
 Die Oberfläche liest für das Rendern direkt die Anwendungsfälle. Formulare schreiben über `/api/v1`, damit derselbe Vertrag getestet und von der Oberfläche benutzt wird. Wer SQL in eine Route legt, verletzt die Architektur, auch wenn der Request funktioniert.

@@ -1,6 +1,6 @@
 # Datenmodell – CatchUp
 
-Stand: Migrationen `001` bis `011`. Die API-Form der Objekte steht in [api.md](api.md). Die Entscheidung gegen eine globale Teilnehmer-Tabelle steht in [adr/0005-guest-rows.md](adr/0005-guest-rows.md).
+Stand: Migrationen `001` bis `012`. Die API-Form der Objekte steht in [api.md](api.md). Die Entscheidung gegen eine globale Teilnehmer-Tabelle steht in [adr/0005-guest-rows.md](adr/0005-guest-rows.md).
 
 ```mermaid
 erDiagram
@@ -87,6 +87,16 @@ Löschen eines Kontos löscht seine Sessions und seine Folgen-Zeilen (`on delete
 | updated_at | `now()` |
 
 Die Sperre gilt für die Adresse, auch wenn kein Konto dazu existiert. Migration `011_login_lock.sql`.
+
+## registration_attempts
+
+| Spalte | Regel |
+|---|---|
+| id | UUID |
+| client_key | Adresse aus `X-Forwarded-For` oder `X-Real-IP`, sonst `unknown` |
+| created_at | `now()` |
+
+Gezählt werden erfolgreiche Registrierungen der letzten Stunde. Ab 10 vom selben Schlüssel oder 60 insgesamt antwortet die Registrierung `429`. Migration `012_registration_limit.sql`.
 
 ## events
 

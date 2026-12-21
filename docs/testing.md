@@ -13,11 +13,12 @@ Getestet wird gegen die Akzeptanzkriterien aus [requirements.md](requirements.md
 | Unit | Folgen (Toggle, neue Termine, Merge Browser/Konto) | `tests/follows.test.ts` |
 | Integration, ein Ablauf | Konto, Veranstaltung, öffentliche Liste ohne E-Mails, Anmeldung, Dublette, Liste nur mit Session, Logout, erneuter Login | `tests/mvp-flow.test.ts` |
 | Integration, Grenzen | Falsches und unbekanntes Passwort mit demselben Text, Cross-Site, anonymer Schreibzugriff, genau voll, fremde Liste, zu kleine Platzzahl, Absage, wörtliche Suche nach `%` und `_`, Warteliste rückt nach | `tests/rules.test.ts` |
-| Integration, Konto | Health, Profil, Folgen, Notiz, Login-Sperre, Kontolöschung | `tests/account-routes.test.ts`, `tests/login-lock.test.ts`, `tests/account-delete.test.ts` |
+| Integration, Konto | Health, Profil, Folgen, Notiz, Login-Sperre, Kontolöschung, CSRF-Ausgabe, Registrierungsgrenze | `tests/account-routes.test.ts`, `tests/login-lock.test.ts`, `tests/account-delete.test.ts`, `tests/organizer-profile.test.ts`, `tests/csrf-route.test.ts`, `tests/registration-limit.test.ts` |
+| Oberfläche | Platzbalken, Suche, Gastanmeldung, Warteliste, Login-Fehler, Kontolöschung, CSRF-Header | `tests/ui/*.test.tsx` |
 | Datenbank am Service vorbei | Insert über die Platzzahl, Update unter die Liste | zweiter Test in `tests/mvp-flow.test.ts` |
 | End-to-End, Browser | Arbeitsbereich ohne Session, gleicher Login-Fehler, Konto, Termin, Suche, Gastanmeldung, Dublette, volle Plätze, Warteliste, Verlassen, Freigeben, Liste, Kontrast, 360 Pixel, Kontolöschung | `e2e/access.spec.ts`, `e2e/booking.spec.ts`, `e2e/quality.spec.ts` |
 
-Die Oberfläche ist nicht Teil der Coverage-Zahl. Playwright prüft den Ablauf im Browser: Arbeitsbereich ohne Session, Login-Fehler, Termin anlegen, Suche, Anmeldung, Dublette, Warteliste und die Liste des Veranstalters. Dazu kommen schwere Barrierefreiheitsfehler auf Programm, Anmeldung und Registrierung, kein seitliches Scrollen bei 360 Pixel Breite und die Kontolöschung. Merkliste-Filter und Folgen wurden zusätzlich von Hand im Browser angesehen.
+Die Oberfläche ist nicht Teil der Coverage-Zahl. Eigene Vitest-Tests prüfen Platzbalken, Suche, Gastformular, Login-Fehler und Kontolöschung. Playwright prüft den Ablauf im Browser: Arbeitsbereich ohne Session, Login-Fehler, Termin anlegen, Suche, Anmeldung, Dublette, Warteliste und die Liste des Veranstalters. Dazu kommen schwere Barrierefreiheitsfehler auf Programm, Anmeldung und Registrierung, kein seitliches Scrollen bei 360 Pixel Breite und die Kontolöschung. Merkliste-Filter und Folgen wurden zusätzlich von Hand im Browser angesehen.
 
 Einmalig für die Browser-Tests: `npx playwright install chromium`. Danach `npm run test:e2e`. Der Lauf startet die App selbst auf Port 3851, mit `CATCHUP_DB=memory` und ohne `DATABASE_URL`, damit er nicht die Online-Datenbank trifft.
 
@@ -64,21 +65,22 @@ Ein Test, der nur prüft, dass der Handler keinen 500 wirft, steht nicht im Repo
 
 ## 4. Metrik
 
-`npm run test:coverage` am 21.12.2026, **52 Tests**, alle grün. Gemessen sind `src/domain`, `src/services`, `src/lib/http.ts`, `src/lib/session.ts`, `src/lib/password.ts`, `src/lib/db.ts` und `src/app/api`. Der Lauf verlangt mindestens 80 % Anweisungen, 80 % Zeilen, 90 % Funktionen und 70 % Zweige. Die sieben Browser-Tests laufen getrennt mit `npm run test:e2e` und ändern diese Zahl nicht.
+`npm run test:coverage` am 21.12.2026, **75 Tests**, alle grün. Davon sind 13 Oberflächentests. Gemessen sind `src/domain`, `src/services`, `src/lib/http.ts`, `src/lib/session.ts`, `src/lib/password.ts`, `src/lib/db.ts` und `src/app/api`. Der Lauf verlangt mindestens 80 % Anweisungen, 80 % Zeilen, 90 % Funktionen und 70 % Zweige. Die sieben Browser-Tests laufen getrennt mit `npm run test:e2e` und ändern diese Zahl nicht.
 
 | | Anweisungen | Zweige | Funktionen | Zeilen |
 |---|---:|---:|---:|---:|
-| Gesamt dieser Menge | 81,49 % | 72,48 % | 93,33 % | 81,49 % |
-| Buchungsregeln `registration.ts` | 95,23 % | 92,85 % | 100 % | 95,23 % |
+| Gesamt dieser Menge | 88,38 % | 76,67 % | 97,81 % | 88,38 % |
+| Buchungsregeln `registration.ts` | 100 % | 100 % | 100 % | 100 % |
 | Auth-Routen Login, Logout, Register | 100 % | 100 % | 100 % | 100 % |
 | Domain-Likes `likes.ts` | 100 % | 77,77 % | 100 % | 100 % |
 | Warteliste `GET/POST .../waitlist` | 100 % | 100 % | 100 % | 100 % |
 | Warteliste verlassen `POST .../waitlist/leave` | 100 % | 100 % | 100 % | 100 % |
 | Health, Profil, Folgen | 100 % | 100 % | 100 % | 100 % |
+| Veranstalterprofil `organizer-service.ts` | 97,18 % | 85,36 % | 100 % | 97,18 % |
 
-Die Zahl ist nicht die Qualität. `organizer-service.ts` liegt bei 52,81 %, weil die öffentliche Veranstalterseite und Teile des Profils nur über den Service und nicht über jede HTTP-Antwort geprüft sind. Die Must-Regeln (Anmeldung, Kapazität, Auth, Eigentümer-Liste), das Nachrücken der Warteliste, die Login-Sperre und die Kontolöschung sind abgedeckt. Die Domain-Regeln für Folgen und Merkliste sind unit-getestet. Die Prozentzahl bezieht sich nur auf diese gemessene Menge, nicht auf die Seiten und Formulare.
+Die Zahl ist nicht die Qualität. Die Zweige liegen bei 76,67 %, deshalb bleibt die Grenze dort bei 70 %. Die Must-Regeln (Anmeldung, Kapazität, Auth, Eigentümer-Liste), das Nachrücken der Warteliste, die Login-Sperre, die Kontolöschung, das CSRF-Token und die Registrierungsgrenze sind abgedeckt. Die Domain-Regeln für Folgen und Merkliste sind unit-getestet. Die Prozentzahl bezieht sich nur auf diese gemessene Menge, nicht auf die Seiten und Formulare.
 
-Ungenutzte Zweige in `mapDbError` sind die Datenbankfehler, die der Service schon vorher in eigene Fehler übersetzt. Der Trigger-Test sieht die Meldung `EVENT_FULL` direkt. GitHub Actions führt Lint, den API-Vertrag, diesen Coverage-Lauf, den Build und die Browser-Tests bei jedem Push auf `main` aus.
+Der Trigger-Test sieht die Meldung `EVENT_FULL` direkt. GitHub Actions führt Lint, den API-Vertrag, diesen Coverage-Lauf, den Build und die Browser-Tests bei jedem Push auf `main` aus.
 
 Niedrige Coverage an der Oberfläche wäre leicht zu erhöhen und würde nichts über die Platzregel sagen. Deshalb ist die Oberfläche nicht in der Zahl.
 

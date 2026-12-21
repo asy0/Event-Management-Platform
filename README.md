@@ -32,7 +32,7 @@ Ein anderer Entwickler soll diesen Ablauf ohne Rückfrage vorführen können:
 
 **Im MVP:** Konto und Login, Veranstaltungen anlegen/bearbeiten/absagen, öffentliches Programm mit Suche, Gastanmeldung, Kapazität, Teilnehmerliste (CSV), Merkliste im Browser.
 
-**Danach dazugekommen:** Warteliste bei vollem Termin, Platz freigeben, Tagesfilter in der Merkliste für angemeldete Personen, Login-Sperre nach fünf Fehlversuchen und Kontolöschung mit Passwort. Das Freigeben prüft nur die E-Mail, keinen zweiten Nachweis.
+**Danach dazugekommen:** Warteliste bei vollem Termin, Platz freigeben, Tagesfilter in der Merkliste für angemeldete Personen, Login-Sperre nach fünf Fehlversuchen, Kontolöschung mit Passwort, CSRF-Token und eine Grenze für neue Konten. Das Freigeben prüft nur die E-Mail, keinen zweiten Nachweis.
 
 **Nicht enthalten:** Zahlung, Tickets, QR/Check-in, E-Mail-Versand, Teilnehmerkonten. Details in [docs/mvp.md](docs/mvp.md).
 
@@ -63,7 +63,7 @@ npm run lint
 npm run build
 ```
 
-`npm test` prüft Regeln und die API. `npm run test:coverage` misst dabei nur Domain, Services, ausgewählte Hilfsdateien und die API, nicht die Seiten. Der Lauf bricht ab, wenn die Anweisungen unter 80 % fallen. Zuletzt lagen sie bei 81,49 %. Die Browser-Tests brauchen einmal `npx playwright install chromium`. Sie starten die App selbst und nutzen eine Datenbank im Speicher. Auf `main` läuft dieselbe Prüfung in GitHub Actions, dazu Lint, der API-Vertrag und der Build.
+`npm test` prüft Regeln, die API und die Oberfläche. `npm run test:coverage` misst dabei nur Domain, Services, ausgewählte Hilfsdateien und die API, nicht die Seiten. Der Lauf bricht ab, wenn die Anweisungen unter 80 % fallen. Zuletzt lagen sie bei 88,38 %. Die Browser-Tests brauchen einmal `npx playwright install chromium`. Sie starten die App selbst und nutzen eine Datenbank im Speicher. Auf `main` läuft dieselbe Prüfung in GitHub Actions, dazu Lint, der API-Vertrag und der Build.
 
 ## Online
 
