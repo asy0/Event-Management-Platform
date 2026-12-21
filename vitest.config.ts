@@ -24,6 +24,12 @@ export default defineConfig({
         "src/lib/db.ts",
         "src/app/api/**",
       ],
+      thresholds: {
+        statements: 80,
+        lines: 80,
+        functions: 90,
+        branches: 70,
+      },
     },
   },
   resolve: {
