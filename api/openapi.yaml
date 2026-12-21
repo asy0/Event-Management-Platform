@@ -7,6 +7,7 @@ info:
     catchup_session. Schreibende Aufrufe brauchen den Header x-catchup-request: 1.
 servers:
   - url: /api/v1
+security: []
 paths:
   /health:
     get:
