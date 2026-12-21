@@ -23,6 +23,12 @@ export default function DatenschutzPage() {
         <br />
         <strong>Lokal im Browser:</strong> Merkliste und Folgen (ohne Login). Mit Login werden
         Folgen zusätzlich am Konto gespeichert.
+        <br />
+        <strong>Cookies:</strong> catchup_session hält die Anmeldung sieben Tage. catchup_csrf
+        schützt schreibende Aufrufe. Beide gelten nur für diese Seite.
+        <br />
+        <strong>Registrierung:</strong> Erfolgreiche neue Konten werden eine Stunde lang pro
+        Anschluss gezählt, damit dieselbe Stelle nicht beliebig viele Konten anlegt.
       </p>
       <h2>Zwecke</h2>
       <p>
