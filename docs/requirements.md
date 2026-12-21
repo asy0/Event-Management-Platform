@@ -1,6 +1,6 @@
 # Anforderungen – CatchUp
 
-Stand: 19.12.2026. Die Must-Stories sind unverändert. US-11 ist nach dem MVP mit der E-Mail als einzigem Nachweis gebaut. Diese Fassung ersetzt den Entwurf, in dem das Produkt einmal EventFlow und einmal CatchUp hieß und die Regeln nicht zum Datenmodell passten. Der Name ist CatchUp. Jede Must-have-Story hat prüfbare Akzeptanzkriterien.
+Stand: 21.12.2026. Die Must-Stories sind unverändert. US-11 ist nach dem MVP mit der E-Mail als einzigem Nachweis gebaut. Diese Fassung ersetzt den Entwurf, in dem das Produkt einmal EventFlow und einmal CatchUp hieß und die Regeln nicht zum Datenmodell passten. Der Name ist CatchUp. Jede Must-have-Story hat prüfbare Akzeptanzkriterien.
 
 ## 1. User Stories
 
