@@ -1,6 +1,6 @@
 # Implementierung – CatchUp
 
-Stand: 19.12.2026.
+Stand: 21.12.2026.
 
 ## 1. Was läuft
 
@@ -45,4 +45,4 @@ Keine Zugangsdaten im Quelltext. Die öffentlichen Beispieltermine stehen in der
 
 Die HTML-Seite eines unbekannten Termins zeigt den Text „Diese Seite gibt es nicht“. Durch das Streaming der Seite kann der HTTP-Status dabei 200 sein. `GET /api/v1/events/:id` antwortet für dieselben Fälle mit 404. Die Seite zeigt keine Daten des Termins.
 
-HTTP-Routen für Profil und Folgen (`/me`, `/me/follows`) sind umgesetzt; automatisierte Coverage dort ist noch niedrig — die Domain-Regeln sind in `tests/follows.test.ts` und `tests/domain.test.ts` (Avatare) abgedeckt. Siehe [testing.md](testing.md).
+Profil, Folgen und Health sind mit HTTP-Tests abgedeckt. Die Zahlen stehen in [testing.md](testing.md).

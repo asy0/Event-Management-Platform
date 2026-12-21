@@ -1,6 +1,6 @@
 # Architektur – CatchUp
 
-Stand: 19.12.2026. Die Architektur ist entschieden und entspricht dem Code. Sie ist ein modularer Monolith mit getrennten Schichten, nicht drei Kästen ohne Innenleben und nicht ein verteiltes System. Erweiterungen nach dem MVP-Kern (Profil, Avatar, Folgen, Warteliste) liegen in denselben Schichten; Details in [datenmodell.md](datenmodell.md) und [mvp.md](mvp.md).
+Stand: 21.12.2026. Die Architektur ist entschieden und entspricht dem Code. Sie ist ein modularer Monolith mit getrennten Schichten, nicht drei Kästen ohne Innenleben und nicht ein verteiltes System. Erweiterungen nach dem MVP-Kern (Profil, Avatar, Folgen, Warteliste) liegen in denselben Schichten; Details in [datenmodell.md](datenmodell.md) und [mvp.md](mvp.md).
 
 ## 1. Was die Architektur tragen muss
 

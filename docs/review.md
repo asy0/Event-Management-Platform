@@ -28,7 +28,7 @@ Ein Durchgang über den Code, nicht eine Liste, die ungeprüft ins Repository ge
 
 **Entwicklungsabzeichen von Next.js.** Liegt in `next dev` über einer Ecke. Nicht im Produktionsbuild, nicht unser Markup.
 
-**Kein Rate-Limit am Login.** bcrypt bremst ein einzelnes Raten. Ein verteiltes Durchprobieren ist damit nicht abgewehrt. Für den Vereinsumfang und die Abgabe ist das als Restrisiko notiert, nicht als offene Lücke im MVP-Ablauf.
+**Login-Sperre.** Nach fünf Fehlversuchen ist die Adresse 15 Minuten gesperrt, auch wenn dazu kein Konto existiert. Das bremst wiederholtes Raten. Wer die Adresse kennt, kann ein Konto damit für diese Zeit aussperren. Das bleibt offen.
 
 ## Ergebnis
 

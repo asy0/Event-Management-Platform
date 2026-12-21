@@ -1,6 +1,6 @@
 # MVP – CatchUp
 
-Stand: 19.12.2026.
+Stand: 21.12.2026.
 
 ## 1. Der eine Ablauf
 
@@ -41,6 +41,10 @@ Diese Funktionen sind im Code und in den Migrationen, ändern aber den vorführb
 | Merkliste-Filter und ICS für Angemeldete | Monat, Tag, Kategorie, „nur noch frei“, Kalender-Export; Likes bleiben im Browser. Den Tagesfilter sieht nur eine angemeldete Person. |
 | Warteliste | Voller Termin: Eintrag mit Name und E-Mail. Wird ein Platz frei, rückt die erste wartende Person nach. `010_waitlist.sql` |
 | Platz selbst freigeben | Die angemeldete Person nennt ihre E-Mail. Ein zweiter Nachweis, etwa ein Link in einer Mail, ist nicht gebaut. |
+| Login-Sperre | Nach fünf Fehlversuchen ist die Adresse 15 Minuten gesperrt. `011_login_lock.sql` |
+| Konto löschen | Mit Passwort und zweiter Bestätigung. Eigene Termine gehen mit. |
+| CSRF-Token | Schreibende Aufrufe brauchen das Cookie `catchup_csrf` und denselben Wert im Kopf. |
+| Registrierungsgrenze | Zehn neue Konten pro Anschluss und Stunde, 60 insgesamt. `012_registration_limit.sql` |
 
 ## 4. Nicht enthalten
 

@@ -1,6 +1,6 @@
 # Hosting – CatchUp
 
-Stand: 18.12.2026. CatchUp läuft als eine Next.js-Anwendung mit PostgreSQL. Lokal reicht PGlite. Online: **Vercel + Neon**. Entscheidung: [adr/0007-vercel-neon.md](adr/0007-vercel-neon.md). C4-Container: [diagrams/kontext.md](diagrams/kontext.md).
+Stand: 21.12.2026. CatchUp läuft als eine Next.js-Anwendung mit PostgreSQL. Lokal reicht PGlite. Online: **Vercel + Neon**. Entscheidung: [adr/0007-vercel-neon.md](adr/0007-vercel-neon.md). C4-Container: [diagrams/kontext.md](diagrams/kontext.md).
 
 ## 1. Was laufen muss
 
@@ -22,7 +22,7 @@ Ziel: die App öffentlich erreichbar machen, ohne eigene VM. Kostenloser Einstie
 | App | Vercel Hobby | Next.js Production Build |
 | Datenbank | Neon Free (EU) | PostgreSQL, schon migriert |
 
-### Live (Stand 18.12.2026)
+### Live (Stand 21.12.2026)
 
 | | |
 |---|---|
@@ -30,6 +30,7 @@ Ziel: die App öffentlich erreichbar machen, ohne eigene VM. Kostenloser Einstie
 | Vercel-Projekt | Team `FH-Event`, Projekt `catchup` |
 | Datenbank | Neon (EU), Schema mit `npm run migrate` |
 | Schutz | Vercel Authentication für Production aus (Gruppe ohne Vercel-Konto) |
+| Deploy | Von Hand mit `npx vercel deploy --prod`. Das Vercel-Projekt ist nicht mit GitHub verbunden, ein Push allein veröffentlicht nicht. |
 
 ### Schritte (erneut deployen)
 
