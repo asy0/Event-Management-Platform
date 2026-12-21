@@ -9,7 +9,8 @@ Basis `/api/v1`. JSON, Felder in `camelCase`. Zeiten sind ISO-8601 mit Offset od
 ## Regeln, die für alle Routen gelten
 
 - Der Körper wird nur gelesen, wenn die Route ihn erwartet, und nur bis 100 KB. Größer: `413 VALIDATION`. Kein JSON: `400 VALIDATION`.
-- Schreibende Routen (`mutation`) antworten `403 CROSS_SITE`, wenn `Sec-Fetch-Site` gesetzt ist und weder `same-origin` noch `none` ist. Fehlt der Header, bleibt die Anfrage erlaubt.
+- Schreibende Routen (`mutation`) antworten `403 CROSS_SITE`, wenn `Sec-Fetch-Site` gesetzt ist und weder `same-origin` noch `none` ist. Fehlt der Header, bleibt dieser Teil der Prüfung erlaubt. Zusätzlich muss der Header `x-catchup-request: 1` gesetzt sein. Fehlt er, ist die Antwort ebenfalls `403 CROSS_SITE`. Die Oberfläche setzt ihn bei jedem schreibenden Aufruf.
+- Der Vertrag dazu steht in [api/openapi.yaml](../api/openapi.yaml).
 - Die Session steckt im Cookie `catchup_session`. Die Anwendung liest die Person aus diesem Cookie, nie aus einem Feld im Körper.
 - Eine fremde Veranstaltung ist für Bearbeitung und Liste `404 NOT_FOUND`, nicht `403`. Eine ungültige UUID ist derselbe 404.
 - Öffentliche Event-Objekte enthalten keine Gast-E-Mails. Login und Registrierung enthalten kein `password_hash`.
@@ -37,6 +38,7 @@ Basis `/api/v1`. JSON, Felder in `camelCase`. Zeiten sind ISO-8601 mit Offset od
 | POST | `/events/:id/waitlist/leave` | nein | Warteliste |
 | GET | `/me` | ja | Profil |
 | PATCH | `/me` | ja | Profil, Avatar |
+| DELETE | `/me` | ja | Konto löschen |
 | GET | `/me/events` | ja | US-04, US-05 |
 | GET | `/me/follows` | ja | Folgen |
 | PUT | `/me/follows` | ja | Folgen ersetzen / Sync |
@@ -69,6 +71,8 @@ Basis `/api/v1`. JSON, Felder in `camelCase`. Zeiten sind ISO-8601 mit Offset od
 Register-Körper: `name` (2–100), `email`, `password` (mindestens 10 Zeichen, ein Buchstabe und eine Ziffer).
 
 Login-Körper: `email`, `password`. Unbekannt und falsch liefern denselben Text und `401 UNAUTHENTICATED`. Eine schon vergebene Adresse beim Registrieren: `409 EMAIL_TAKEN`.
+
+Nach fünf Fehlversuchen ist die Adresse 15 Minuten gesperrt. Schon der fünfte Fehlversuch antwortet `429 LOGIN_LOCKED` mit „Zu viele Fehlversuche. Bitte in 15 Minuten noch einmal versuchen.“ Das gilt auch für eine Adresse ohne Konto, damit die Sperre nicht verrät, ob das Konto existiert. Ein richtiges Passwort während der Sperre antwortet ebenfalls `429`. Ein erfolgreicher Login vor der Sperre löscht den Zähler. Nach Ablauf beginnt er wieder bei null.
 
 Antwort enthält `id`, `name`, `email` und setzt das Cookie. Logout antwortet 200 und löscht es.
 
@@ -202,6 +206,10 @@ Session nötig. Antwort `{ "organizer": { id, name, email, bio, websiteUrl, avat
 ## PATCH `/me`
 
 Session nötig. Körper: `name` (Pflicht), optional `bio`, `websiteUrl`, `avatar` (einer der bekannten Avatar-IDs). Antwort wie `GET /me`.
+
+## DELETE `/me`
+
+Session nötig. Körper: `{ "password": "…" }`. Falsches Passwort: `401` und das Konto bleibt. Richtiges Passwort löscht das Konto, seine Termine, die Anmeldungen und Wartelisten dieser Termine und die Login-Sperre der Adresse. Sessions und Folgen fallen mit dem Konto weg. Die Antwort löscht das Session-Cookie.
 
 ## GET `/me/events`
 

@@ -121,7 +121,7 @@ Die Oberfläche liest für das Rendern direkt die Anwendungsfälle. Formulare sc
 | Anwendungsfälle | `src/services` | Transaktionen öffnen, Regeln aufrufen, Zeilen lesen und schreiben. |
 | Datenbank | `src/lib/db.ts` | SQL ausführen. Mit `DATABASE_URL` PostgreSQL, sonst PGlite. |
 | Session und Passwort | `src/lib/session.ts`, `src/lib/password.ts` | Cookie-Wert erzeugen, Hash prüfen. |
-| HTTP | `src/app/api/v1` | JSON, Statuscodes, Cookie, `Sec-Fetch-Site`. Kein SQL. |
+| HTTP | `src/app/api/v1` | JSON, Statuscodes, Cookie, `Sec-Fetch-Site`, `x-catchup-request`. Kein SQL. |
 | Oberfläche | `src/app`, `src/components` | Darstellung und Formulare. |
 
 Abhängigkeiten zeigen nach innen: HTTP und Oberfläche kennen Anwendungsfälle. Anwendungsfälle kennen Fachregeln und die Datenbankfunktion. Fachregeln kennen niemanden davon.
@@ -229,7 +229,7 @@ Basis `/api/v1`. JSON. Fehler immer:
 
 Zeiten in Anfragen sind ISO-8601 mit Offset oder `Z`. Die Oberfläche rechnet Wanduhrzeiten aus Europe/Vienna um, bevor sie sendet.
 
-Schreibende Routen lehnen `Sec-Fetch-Site` ab, wenn der Wert weder `same-origin` noch `none` ist. Fehlt der Header, bleibt die Anfrage erlaubt, weil nicht jeder Client ihn setzt. Das Cookie ist `HttpOnly` und `SameSite=Lax`.
+Schreibende Routen lehnen `Sec-Fetch-Site` ab, wenn der Wert weder `same-origin` noch `none` ist. Fehlt der Header, bleibt dieser Teil der Prüfung erlaubt, weil nicht jeder Client ihn setzt. Zusätzlich verlangen sie `x-catchup-request: 1`. Die Oberfläche setzt den Header, ein fremdes Formular nicht. Das Cookie ist `HttpOnly` und `SameSite=Lax`. Nach fünf falschen Passwörtern sperrt der Login die Adresse für 15 Minuten.
 
 | Methode | Pfad | Auth | Erfolg |
 |---|---|---|---|
@@ -248,7 +248,12 @@ Schreibende Routen lehnen `Sec-Fetch-Site` ab, wenn der Wert weder `same-origin`
 | POST | `/events/:id/waitlist` | nein | 201, nur wenn der Termin voll ist |
 | GET | `/events/:id/waitlist` | Eigentümer | 200 |
 | POST | `/events/:id/waitlist/leave` | nein, E-Mail im Körper | 200 |
+| GET | `/me` | ja | 200, Profil ohne Passwort-Hash |
+| PATCH | `/me` | ja | 200 |
+| DELETE | `/me` | ja, Passwort im Körper | 200, Konto und eigene Termine weg |
 | GET | `/me/events` | ja | 200, auch abgesagt und vorbei |
+| GET | `/me/follows` | ja | 200 |
+| PUT | `/me/follows` | ja | 200 |
 | GET | `/health` | nein | 200, wenn die Datenbank antwortet |
 
 Fremde Eigentümer bekommen 404, nicht 403. Die Existenz eines fremden Termins ist damit nicht von „gibt es nicht“ unterscheidbar.
@@ -269,7 +274,7 @@ Antwort 409:
 { "error": { "code": "EVENT_FULL", "message": "Für diese Veranstaltung sind keine Plätze mehr frei." } }
 ```
 
-Weitere Codes: `VALIDATION` 400, `UNAUTHENTICATED` 401, `NOT_FOUND` 404, `ALREADY_REGISTERED` 409, `EVENT_NOT_BOOKABLE` 409, `EVENT_FULL` 409, `WAITLIST_FIRST` 409, `SEATS_FREE` 409, `ALREADY_WAITING` 409, `CAPACITY_TOO_LOW` 409, `EVENT_NOT_EDITABLE` 409, `EMAIL_TAKEN` 409, `CROSS_SITE` 403, `INTERNAL` 500.
+Weitere Codes: `VALIDATION` 400, `UNAUTHENTICATED` 401, `NOT_FOUND` 404, `ALREADY_REGISTERED` 409, `EVENT_NOT_BOOKABLE` 409, `EVENT_FULL` 409, `WAITLIST_FIRST` 409, `SEATS_FREE` 409, `ALREADY_WAITING` 409, `CAPACITY_TOO_LOW` 409, `EVENT_NOT_EDITABLE` 409, `EMAIL_TAKEN` 409, `CROSS_SITE` 403, `LOGIN_LOCKED` 429, `INTERNAL` 500.
 
 ## 8. Eingeordnet an anderen Semesterprojekten
 

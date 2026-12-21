@@ -1,6 +1,6 @@
 # Datenmodell – CatchUp
 
-Stand: Migrationen `001` bis `010`. Die API-Form der Objekte steht in [api.md](api.md). Die Entscheidung gegen eine globale Teilnehmer-Tabelle steht in [adr/0005-guest-rows.md](adr/0005-guest-rows.md).
+Stand: Migrationen `001` bis `011`. Die API-Form der Objekte steht in [api.md](api.md). Die Entscheidung gegen eine globale Teilnehmer-Tabelle steht in [adr/0005-guest-rows.md](adr/0005-guest-rows.md).
 
 ```mermaid
 erDiagram
@@ -75,7 +75,18 @@ Es gibt keine Tabelle `participants` und keine Tabelle `users`. Eine Anmeldung g
 | avatar | fester Satz (`splash`, `spark`, `music`, `leaf`, `star`, `flame`, `heart`, `coffee`), Standard `splash` (`009_organizer_avatar.sql`) |
 | created_at | `now()` |
 
-Löschen eines Kontos löscht seine Sessions und seine Folgen-Zeilen (`on delete cascade`). Veranstaltungen hängen ohne Cascade am Konto. Im MVP gibt es keinen Kontolösch-Pfad.
+Löschen eines Kontos löscht seine Sessions und seine Folgen-Zeilen (`on delete cascade`). Veranstaltungen hängen ohne Cascade am Konto. `DELETE /api/v1/me` prüft das Passwort und entfernt danach in einer Transaktion die Wartelisteneinträge, Anmeldungen und Termine dieses Kontos, die Login-Sperre der Adresse und das Konto selbst. Ein fremdes Konto bleibt unberührt.
+
+## login_failures
+
+| Spalte | Regel |
+|---|---|
+| email | Primärschlüssel, kleingeschrieben, dieselbe Form wie beim Konto |
+| failures | Anzahl der Fehlversuche, nicht negativ |
+| locked_until | gesetzt ab dem fünften Fehlversuch, 15 Minuten |
+| updated_at | `now()` |
+
+Die Sperre gilt für die Adresse, auch wenn kein Konto dazu existiert. Migration `011_login_lock.sql`.
 
 ## events
 

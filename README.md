@@ -32,7 +32,7 @@ Ein anderer Entwickler soll diesen Ablauf ohne Rückfrage vorführen können:
 
 **Im MVP:** Konto und Login, Veranstaltungen anlegen/bearbeiten/absagen, öffentliches Programm mit Suche, Gastanmeldung, Kapazität, Teilnehmerliste (CSV), Merkliste im Browser.
 
-**Danach dazugekommen:** Warteliste bei vollem Termin, Platz freigeben, Tagesfilter in der Merkliste für angemeldete Personen. Das Freigeben prüft nur die E-Mail, keinen zweiten Nachweis.
+**Danach dazugekommen:** Warteliste bei vollem Termin, Platz freigeben, Tagesfilter in der Merkliste für angemeldete Personen, Login-Sperre nach fünf Fehlversuchen und Kontolöschung mit Passwort. Das Freigeben prüft nur die E-Mail, keinen zweiten Nachweis.
 
 **Nicht enthalten:** Zahlung, Tickets, QR/Check-in, E-Mail-Versand, Teilnehmerkonten. Details in [docs/mvp.md](docs/mvp.md).
 
@@ -63,7 +63,7 @@ npm run lint
 npm run build
 ```
 
-`npm test` prüft Regeln und die API. `npm run test:coverage` misst dabei nur Domain, Services, ausgewählte Hilfsdateien und die API, nicht die Seiten. Zuletzt lagen die Anweisungen bei 71,57 %. Die Browser-Tests brauchen einmal `npx playwright install chromium`. Sie starten die App selbst und nutzen eine Datenbank im Speicher.
+`npm test` prüft Regeln und die API. `npm run test:coverage` misst dabei nur Domain, Services, ausgewählte Hilfsdateien und die API, nicht die Seiten. Der Lauf bricht ab, wenn die Anweisungen unter 80 % fallen. Zuletzt lagen sie bei 81,49 %. Die Browser-Tests brauchen einmal `npx playwright install chromium`. Sie starten die App selbst und nutzen eine Datenbank im Speicher. Auf `main` läuft dieselbe Prüfung in GitHub Actions, dazu Lint, der API-Vertrag und der Build.
 
 ## Online
 
@@ -89,7 +89,7 @@ docs              Phasen 1 bis 4
 | Anforderungen | [docs/requirements.md](docs/requirements.md), [docs/personas.md](docs/personas.md) |
 | MVP | [docs/mvp.md](docs/mvp.md) |
 | Architektur | [docs/architecture.md](docs/architecture.md), [docs/diagrams](docs/diagrams) |
-| Daten und API | [docs/datenmodell.md](docs/datenmodell.md), [docs/api.md](docs/api.md) |
+| Daten und API | [docs/datenmodell.md](docs/datenmodell.md), [docs/api.md](docs/api.md), [api/openapi.yaml](api/openapi.yaml) |
 | Entscheidungen | [docs/adr](docs/adr) |
 | Hosting | [docs/hosting.md](docs/hosting.md) |
 | Implementierung | [docs/implementation.md](docs/implementation.md) |

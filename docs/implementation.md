@@ -18,7 +18,7 @@ Abweichung von einem kurz erwogenen Express-Entwurf: dort lagen SQL, Validierung
 
 Ist der Termin voll, nimmt `joinWaitlist` die Person auf. Die Warteliste geht nur, wenn kein Platz mehr frei ist. Wird ein Platz frei, weil der Gast oder die veranstaltende Person ihn freigibt, oder weil die Platzzahl steigt, ruft der Service `promoteWaitlist` in derselben Transaktion. Die erste Person mit Status `waiting` wird `confirmed`, ihr Wartelisteneintrag `promoted`. Solange jemand wartet, darf eine neue Direktanmeldung den freien Platz nicht überspringen. Ausnahme: die E-Mail steht selbst auf der Warteliste.
 
-Passwörter hasht bcrypt. Die Session-ID ist Zufall, die Zeile liegt in `sessions`. Ein Login ersetzt ältere Sessions desselben Kontos.
+Passwörter hasht bcrypt. Die Session-ID ist Zufall, die Zeile liegt in `sessions`. Ein Login ersetzt ältere Sessions desselben Kontos. Fünf Fehlversuche sperren die Adresse für 15 Minuten, auch wenn es zu der Adresse kein Konto gibt. Das Konto lässt sich unter Profil mit dem Passwort löschen. Dabei verschwinden die eigenen Termine und deren Anmeldungen.
 
 ## 4. Oberfläche
 
@@ -26,7 +26,7 @@ Deutsch, Zeiten Europe/Vienna. Das Programm ist eine Liste mit Datum. Volle Term
 
 Die Merkliste speichert Likes in `localStorage`. Angemeldete Personen können filtern (Monat, Tag, Kategorie, freie Plätze) und offene Termine als ICS holen. Der Tag wird in Europe/Vienna gebildet. „Folgen“ erscheint in der Navigation nur mit Session; ohne Login führt der Follow-Button zur Anmeldeseite. `/folgt` leitet Gäste um.
 
-Profil und Avatar bearbeitet man unter Dashboard → Profil (`GET/PATCH /api/v1/me`).
+Profil und Avatar bearbeitet man unter Dashboard → Profil (`GET/PATCH /api/v1/me`). Dort steht auch die Kontolöschung, erst nach Passwort und einer zweiten Bestätigung.
 
 Die Beispielkonten entstehen nur in der Entwicklung und nur, wenn noch kein Veranstalter existiert.
 
