@@ -49,6 +49,38 @@ export async function registerOrganizer(body: unknown): Promise<OrganizerProfile
   return { id, name, email };
 }
 
+const REGISTRATION_PER_CLIENT = 10;
+const REGISTRATION_TOTAL = 60;
+
+export async function assertRegistrationAllowed(client: string): Promise<void> {
+  const rows = await sql<{ client_count: number; total_count: number }>(
+    `select
+       count(*) filter (where client_key = $1)::int as client_count,
+       count(*)::int as total_count
+     from registration_attempts
+     where created_at > now() - interval '1 hour'`,
+    [client],
+  );
+  const counts = rows[0];
+  if (
+    (counts?.client_count ?? 0) >= REGISTRATION_PER_CLIENT ||
+    (counts?.total_count ?? 0) >= REGISTRATION_TOTAL
+  ) {
+    throw new AppError(
+      429,
+      "REGISTRATION_LIMITED",
+      "Zu viele neue Konten. Bitte in einer Stunde noch einmal versuchen.",
+    );
+  }
+}
+
+export async function recordRegistrationAttempt(client: string): Promise<void> {
+  await sql(
+    "insert into registration_attempts (id, client_key) values ($1, $2)",
+    [randomUUID(), client],
+  );
+}
+
 const LOGIN_FAILURE_LIMIT = 5;
 const LOGIN_LOCK_MINUTES = 15;
 

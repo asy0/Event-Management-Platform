@@ -41,6 +41,8 @@ paths:
           $ref: "#/components/responses/Error"
         "409":
           $ref: "#/components/responses/Error"
+        "429":
+          description: Mehr als 10 Konten von derselben Adresse oder 60 insgesamt in einer Stunde
   /auth/login:
     post:
       summary: Anmelden
