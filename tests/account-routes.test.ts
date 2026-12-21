@@ -32,6 +32,7 @@ function patchRequest(url: string, body: unknown, cookie?: string) {
     method: "PATCH",
     headers: {
       "content-type": "application/json",
+      "x-catchup-request": "1",
       ...(cookie ? { cookie } : {}),
     },
     body: JSON.stringify(body),
@@ -109,6 +110,7 @@ describe("health, profile, follows and notes", () => {
         method: "PUT",
         headers: {
           "content-type": "application/json",
+          "x-catchup-request": "1",
           cookie: follower.cookie,
         },
         body: JSON.stringify({

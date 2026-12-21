@@ -6,6 +6,7 @@ import {
   parseFollows,
   type FollowedOrganizer,
 } from "@/domain/follows";
+import { requestHeaders } from "@/lib/client-request";
 
 export const FOLLOWS_KEY = "catchup.follows";
 const FOLLOWS_EVENT = "catchup-follows";
@@ -66,7 +67,7 @@ async function pushFollowsToAccount(follows: FollowedOrganizer[]) {
     await fetch("/api/v1/me/follows", {
       method: "PUT",
       credentials: "same-origin",
-      headers: { "content-type": "application/json" },
+      headers: requestHeaders({ "content-type": "application/json" }),
       body: JSON.stringify({ follows }),
     });
   } catch {
@@ -92,7 +93,7 @@ export async function syncFollowsWithAccount(): Promise<FollowedOrganizer[]> {
     const save = await fetch("/api/v1/me/follows", {
       method: "PUT",
       credentials: "same-origin",
-      headers: { "content-type": "application/json" },
+      headers: requestHeaders({ "content-type": "application/json" }),
       body: JSON.stringify({ follows: merged }),
     });
     if (save.ok) {

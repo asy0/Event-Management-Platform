@@ -10,6 +10,7 @@ import { clearValidity, setGermanValidity } from "@/components/validity";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { requestHeaders } from "@/lib/client-request";
 
 const fieldClass =
   "h-12 rounded-xl border-border bg-background pl-11 text-base shadow-none focus-visible:border-ketchup focus-visible:ring-ketchup/25 md:text-base";
@@ -59,7 +60,7 @@ export function GuestForm({
         : `/api/v1/events/${eventId}/registrations`;
       const response = await fetch(path, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: requestHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({ name, email, answer }),
       });
       const data = (await response.json()) as {
@@ -102,7 +103,7 @@ export function GuestForm({
           : `/api/v1/events/${eventId}/registrations/leave`;
       const response = await fetch(path, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: requestHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({ email: leaveEmail }),
       });
       const data = (await response.json()) as { message?: string; error?: { message: string } };

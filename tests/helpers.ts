@@ -23,6 +23,7 @@ export function jsonRequest(
     method: "POST",
     headers: {
       "content-type": "application/json",
+      "x-catchup-request": "1",
       ...(cookie ? { cookie } : {}),
       ...headers,
     },

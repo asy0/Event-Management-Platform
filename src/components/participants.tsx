@@ -7,6 +7,7 @@ import type { RegistrationView, WaitlistView } from "@/domain/registration";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { requestHeaders } from "@/lib/client-request";
 
 export function Participants({
   eventId,
@@ -55,7 +56,7 @@ export function Participants({
     try {
       const response = await fetch(url, {
         method,
-        headers: body ? { "content-type": "application/json" } : undefined,
+        headers: requestHeaders(body ? { "content-type": "application/json" } : undefined),
         body: body ? JSON.stringify(body) : undefined,
       });
       const data = (await response.json()) as { error?: { message: string } };

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { resetFollowAccountSync } from "@/components/follows-store";
 import { Button } from "@/components/ui/button";
+import { requestHeaders } from "@/lib/client-request";
 import { cn } from "cn";
 
 export function LogoutButton({
@@ -16,7 +17,7 @@ export function LogoutButton({
   const router = useRouter();
 
   async function logout() {
-    await fetch("/api/v1/auth/logout", { method: "POST" });
+    await fetch("/api/v1/auth/logout", { method: "POST", headers: requestHeaders() });
     resetFollowAccountSync();
     router.push("/");
     router.refresh();

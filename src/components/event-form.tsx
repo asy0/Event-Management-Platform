@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/domain/categories";
 import { wallTimeToUtc } from "@/domain/time";
+import { requestHeaders } from "@/lib/client-request";
 import { clearValidity, setGermanValidity } from "@/components/validity";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,7 +84,7 @@ export function EventForm({
     try {
       const response = await fetch(endpoint, {
         method,
-        headers: { "content-type": "application/json" },
+        headers: requestHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({
           title: values.title,
           description: values.description,

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { requestHeaders } from "@/lib/client-request";
 
 export function CancelEvent({ eventId }: { eventId: string }) {
   const router = useRouter();
@@ -14,7 +15,10 @@ export function CancelEvent({ eventId }: { eventId: string }) {
     setPending(true);
     setError(null);
     try {
-      const response = await fetch(`/api/v1/events/${eventId}/cancel`, { method: "POST" });
+      const response = await fetch(`/api/v1/events/${eventId}/cancel`, {
+        method: "POST",
+        headers: requestHeaders(),
+      });
       const data = (await response.json()) as { error?: { message: string } };
       if (!response.ok) {
         setError(data.error?.message ?? "Die Absage ist fehlgeschlagen.");

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { clearValidity, setGermanValidity } from "@/components/validity";
+import { requestHeaders } from "@/lib/client-request";
 import { syncFollowsWithAccount } from "@/components/follows-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +38,7 @@ export function LoginForm() {
     try {
       const response = await fetch("/api/v1/auth/login", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: requestHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({ email, password }),
       });
       const data = (await response.json()) as { error?: { message: string } };
@@ -125,7 +126,7 @@ export function RegisterForm() {
     try {
       const response = await fetch("/api/v1/auth/register", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: requestHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({ name, email, password }),
       });
       const data = (await response.json()) as { error?: { message: string } };

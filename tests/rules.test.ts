@@ -74,6 +74,19 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     expect(blocked.status).toBe(403);
     expect((await readBody(blocked)).error?.code).toBe("CROSS_SITE");
 
+    const missingHeader = await createEvent(
+      new Request("http://catchup.test/api/v1/events", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          cookie,
+        },
+        body: JSON.stringify(eventBody()),
+      }),
+    );
+    expect(missingHeader.status).toBe(403);
+    expect((await readBody(missingHeader)).error?.code).toBe("CROSS_SITE");
+
     const allowed = await createEvent(
       jsonRequest("http://catchup.test/api/v1/events", eventBody(), cookie),
     );
@@ -98,7 +111,7 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     const broken = await registerAccount(
       new Request("http://catchup.test/api/v1/auth/register", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "x-catchup-request": "1" },
         body: "{",
       }),
     );
@@ -204,7 +217,7 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     const cancelled = await cancelEvent(
       new Request(`http://catchup.test/api/v1/events/${event.id}/cancel`, {
         method: "POST",
-        headers: { cookie },
+        headers: { cookie, "x-catchup-request": "1" },
       }),
       { params: Promise.resolve({ id: event.id }) },
     );
@@ -291,7 +304,7 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     const cancelled = await cancelEvent(
       new Request(`http://catchup.test/api/v1/events/${event.id}/cancel`, {
         method: "POST",
-        headers: { cookie },
+        headers: { cookie, "x-catchup-request": "1" },
       }),
       context,
     );
@@ -361,7 +374,7 @@ describe("integration: auth, ownership, capacity and catalog rules", () => {
     const released = await releaseSeat(
       new Request(
         `http://catchup.test/api/v1/events/${event.id}/registrations/${registrationId}/cancel`,
-        { method: "POST", headers: { cookie } },
+        { method: "POST", headers: { cookie, "x-catchup-request": "1" } },
       ),
       { params: Promise.resolve({ id: event.id, registrationId }) },
     );

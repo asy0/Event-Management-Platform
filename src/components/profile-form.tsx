@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "cn";
+import { requestHeaders } from "@/lib/client-request";
 
 const fieldClass =
   "h-12 rounded-md border-border bg-background px-4 text-base shadow-none";
@@ -41,7 +42,7 @@ export function ProfileForm({
     try {
       const response = await fetch("/api/v1/me", {
         method: "PATCH",
-        headers: { "content-type": "application/json" },
+        headers: requestHeaders({ "content-type": "application/json" }),
         body: JSON.stringify({ name, bio, websiteUrl, avatar }),
       });
       const data = (await response.json()) as { error?: { message: string } };

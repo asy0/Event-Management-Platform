@@ -49,12 +49,25 @@ export function endpoint<Args extends unknown[]>(
   };
 }
 
+export const REQUEST_HEADER = "x-catchup-request";
+
 export function mutation<Args extends unknown[]>(
   handler: (req: Request, ...args: Args) => Promise<Response>,
 ) {
   return async (req: Request, ...args: Args) => {
     const site = req.headers.get("sec-fetch-site");
     if (site && site !== "same-origin" && site !== "none") {
+      return json(
+        {
+          error: {
+            code: "CROSS_SITE",
+            message: "Diese Anfrage kommt nicht von der Anwendung.",
+          },
+        },
+        403,
+      );
+    }
+    if (req.headers.get(REQUEST_HEADER) !== "1") {
       return json(
         {
           error: {

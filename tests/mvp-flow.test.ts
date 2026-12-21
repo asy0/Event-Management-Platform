@@ -106,7 +106,7 @@ describe("integration: one complete registration", () => {
     const closed = await logout(
       new Request("http://catchup.test/api/v1/auth/logout", {
         method: "POST",
-        headers: { cookie },
+        headers: { cookie, "x-catchup-request": "1" },
       }),
     );
     expect(
