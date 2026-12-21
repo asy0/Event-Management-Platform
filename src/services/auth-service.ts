@@ -49,6 +49,58 @@ export async function registerOrganizer(body: unknown): Promise<OrganizerProfile
   return { id, name, email };
 }
 
+const LOGIN_FAILURE_LIMIT = 5;
+const LOGIN_LOCK_MINUTES = 15;
+
+async function assertLoginOpen(email: string): Promise<void> {
+  const rows = await sql<{ locked_until: Date | string | null }>(
+    `select locked_until
+     from login_failures
+     where email = $1`,
+    [email],
+  );
+  const lockedUntil = rows[0]?.locked_until;
+  if (lockedUntil && new Date(lockedUntil).getTime() > Date.now()) {
+    throw new AppError(
+      429,
+      "LOGIN_LOCKED",
+      "Zu viele Fehlversuche. Bitte in 15 Minuten noch einmal versuchen.",
+    );
+  }
+}
+
+async function recordLoginFailure(email: string): Promise<void> {
+  await sql(
+    `insert into login_failures (email, failures, locked_until, updated_at)
+     values ($1, 1, null, now())
+     on conflict (email) do update
+       set failures = case
+             when login_failures.locked_until is not null
+              and login_failures.locked_until <= now()
+             then 1
+             else login_failures.failures + 1
+           end,
+           locked_until = case
+             when (
+               case
+                 when login_failures.locked_until is not null
+                  and login_failures.locked_until <= now()
+                 then 1
+                 else login_failures.failures + 1
+               end
+             ) >= $2
+             then now() + ($3 * interval '1 minute')
+             else null
+           end,
+           updated_at = now()`,
+    [email, LOGIN_FAILURE_LIMIT, LOGIN_LOCK_MINUTES],
+  );
+}
+
+async function clearLoginFailures(email: string): Promise<void> {
+  await sql("delete from login_failures where email = $1", [email]);
+}
+
 export async function loginOrganizer(body: unknown): Promise<OrganizerProfile> {
   const data = fields(body);
   const email = normalizeEmail(data?.email);
@@ -56,6 +108,8 @@ export async function loginOrganizer(body: unknown): Promise<OrganizerProfile> {
   if (!email || !password) {
     throw new AppError(400, "VALIDATION", "E-Mail und Passwort werden benötigt.");
   }
+
+  await assertLoginOpen(email);
 
   const rows = await sql<OrganizerProfile & { password_hash: string }>(
     `select id, name, email, password_hash
@@ -67,7 +121,10 @@ export async function loginOrganizer(body: unknown): Promise<OrganizerProfile> {
   const passwordHash = organizer?.password_hash ?? (await dummyPasswordHash());
   const matches = await verifyPassword(password, passwordHash);
   if (!organizer || !matches) {
+    await recordLoginFailure(email);
+    await assertLoginOpen(email);
     throw new AppError(401, "INVALID_CREDENTIALS", "E-Mail oder Passwort ist falsch.");
   }
+  await clearLoginFailures(email);
   return { id: organizer.id, name: organizer.name, email: organizer.email };
 }
