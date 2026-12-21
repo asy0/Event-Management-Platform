@@ -507,8 +507,8 @@ function SavedRow({
             <MapPin className="mt-0.5 size-3.5 shrink-0" />
             <span>{saved.location}</span>
           </p>
-          <p className="text-sm text-neutral-500">{saved.organizerName}</p>
-          <p className="flex items-center gap-1.5 text-sm text-neutral-500">
+          <p className="text-sm text-neutral-600">{saved.organizerName}</p>
+          <p className="flex items-center gap-1.5 text-sm text-neutral-600">
             <Users className="size-3.5 shrink-0" />
             {gone
               ? "Nicht mehr im Programm"

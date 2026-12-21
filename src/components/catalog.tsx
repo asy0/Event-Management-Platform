@@ -92,15 +92,15 @@ export async function Catalog({
 
   return (
     <div className="grid gap-10">
-      <div className="catalog-filters sticky top-[4.75rem] z-10 grid gap-2.5 bg-background py-2">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+      <div className="catalog-filters sticky top-[4.75rem] z-10 grid min-w-0 gap-2.5 bg-background py-2">
+        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
           <CatalogSearch
             key={query}
             initialQuery={query}
             price={price || undefined}
             organizer={organizerId || undefined}
           />
-          <div className="flex shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] sm:justify-end [&::-webkit-scrollbar]:hidden">
+          <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] sm:justify-end [&::-webkit-scrollbar]:hidden">
             <Chip
               href={catalogHref({ category: "" })}
               active={!category}
@@ -281,7 +281,7 @@ function EventCard({ event }: { event: PublicEvent }) {
             <span className="line-clamp-2">{event.location}</span>
           </p>
         </Link>
-        <p className="flex items-center justify-between gap-3 text-sm text-neutral-500">
+        <p className="flex items-center justify-between gap-3 text-sm text-neutral-600">
           <Link
             href={`/veranstalter/${event.organizerId}`}
             className="truncate underline-offset-4 hover:text-foreground hover:underline"
