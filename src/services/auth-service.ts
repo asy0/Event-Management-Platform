@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AppError, mapDbError } from "@/domain/errors";
 import { normalizeEmail, normalizeText, passwordIssue } from "@/domain/text";
-import { sql } from "@/lib/db";
+import { sql, withTransaction } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
 export type OrganizerProfile = {
@@ -127,4 +127,40 @@ export async function loginOrganizer(body: unknown): Promise<OrganizerProfile> {
   }
   await clearLoginFailures(email);
   return { id: organizer.id, name: organizer.name, email: organizer.email };
+}
+
+export async function deleteOrganizerAccount(
+  organizerId: string,
+  body: unknown,
+): Promise<void> {
+  const data = fields(body);
+  const password = typeof data?.password === "string" ? data.password : "";
+  if (!password) {
+    throw new AppError(400, "VALIDATION", "Zum Löschen wird das Passwort benötigt.");
+  }
+
+  const rows = await sql<{ email: string; password_hash: string }>(
+    "select email, password_hash from organizers where id = $1",
+    [organizerId],
+  );
+  const organizer = rows[0];
+  if (!organizer || !(await verifyPassword(password, organizer.password_hash))) {
+    throw new AppError(401, "INVALID_CREDENTIALS", "Das Passwort ist falsch.");
+  }
+
+  await withTransaction(async (query) => {
+    await query(
+      `delete from waitlist_entries
+       where event_id in (select id from events where organizer_id = $1)`,
+      [organizerId],
+    );
+    await query(
+      `delete from registrations
+       where event_id in (select id from events where organizer_id = $1)`,
+      [organizerId],
+    );
+    await query("delete from events where organizer_id = $1", [organizerId]);
+    await query("delete from login_failures where email = $1", [organizer.email]);
+    await query("delete from organizers where id = $1", [organizerId]);
+  });
 }

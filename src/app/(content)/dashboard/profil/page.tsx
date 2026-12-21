@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { ExternalLink } from "lucide-react";
+import { DeleteAccount } from "@/components/delete-account";
 import { ProfileForm } from "@/components/profile-form";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
@@ -59,6 +60,7 @@ async function Profile() {
           avatar: organizer.avatar,
         }}
       />
+      <DeleteAccount />
     </div>
   );
 }
