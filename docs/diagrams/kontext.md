@@ -1,6 +1,6 @@
 # Kontext – CatchUp
 
-C4-Modell, Ebenen 1 bis 3. Die Bilder beschreiben das laufende System. Quelldateien: [c4-kontext.mmd](c4-kontext.mmd), [c4-container.mmd](c4-container.mmd), [c4-komponenten.mmd](c4-komponenten.mmd). Dieselbe Struktur nutzen die Semesterprojekte PrepaidHours, calorieTracker und QuestQueue; Inhalt und Grenzen sind die von CatchUp.
+C4-Modell, Ebenen 1 bis 3. Die Bilder beschreiben das laufende System von CatchUp. Quelldateien: [c4-kontext.mmd](c4-kontext.mmd), [c4-container.mmd](c4-container.mmd), [c4-komponenten.mmd](c4-komponenten.mmd).
 
 ## Ebene 1 – Systemkontext
 

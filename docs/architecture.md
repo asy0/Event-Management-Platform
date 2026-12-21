@@ -53,7 +53,7 @@ Ein Vorschlag, der bei der Frage nach einer „professionelleren“ Architektur 
 
 Variante A. Die Begründung steht in [adr/0001-modular-monolith.md](adr/0001-modular-monolith.md). Variante C ist die explizit verworfene AI-Empfehlung, nicht eine nur der Form halber erwähnte Alternative.
 
-Die Diagramme folgen dem [C4-Modell](https://c4model.com/), wie in PrepaidHours, calorieTracker und QuestQueue: Kontext, Container, Komponenten. Ausführlich und als `.mmd`-Quellen: [diagrams/kontext.md](diagrams/kontext.md).
+Die Diagramme folgen dem [C4-Modell](https://c4model.com/): Kontext, Container, Komponenten. Ausführlich und als `.mmd`-Quellen: [diagrams/kontext.md](diagrams/kontext.md).
 
 ### Ebene 1 – Systemkontext
 
@@ -279,20 +279,20 @@ Weitere Codes: `VALIDATION` 400, `UNAUTHENTICATED` 401, `NOT_FOUND` 404, `ALREAD
 
 ## 8. Eingeordnet an anderen Semesterprojekten
 
-Dieselbe Lehrveranstaltung, andere Produkte. Übernommen wurde die **Form** (C4 in Mermaid, ADRs, Hosting getrennt, AI-Log). Nicht übernommen wurde deren Technik, wenn die Regel eine andere ist.
+Dieselbe Lehrveranstaltung, andere Produkte. Die Tabelle vergleicht Entscheidungen. Code, Texte, Personas und Oberfläche von CatchUp stammen aus diesem Projekt. C4, ADRs und ein getrenntes Hosting-Dokument sind die Form, die hier selbst ausgearbeitet ist.
 
-| Projekt | Was dort die Architektur trägt | Was davon hier gilt / nicht gilt |
+| Projekt | Was dort die Architektur trägt | Was bei CatchUp anders entschieden ist |
 |---|---|---|
-| PrepaidHours | Next.js-Monolith, `for update`, Better Auth, Hetzner, Cloudflare *vor* dem Server | Form und Monolith übernommen. Online bei uns Vercel+Neon statt Workers/Hetzner. Kein Better Auth, keine Mail. |
+| PrepaidHours | Next.js-Monolith, `for update`, Better Auth, Hetzner, Cloudflare *vor* dem Server | Ebenfalls ein Monolith. Online Vercel und Neon. Kein Better Auth, keine Mail. Die Sperre gilt der Veranstaltungszeile. |
 | IntelliDoc | Ports/Adapter, RabbitMQ, Outbox, Worker | Dokumente dürfen asynchron und doppelt ankommen. Eine Anmeldung darf das nicht. |
-| QuestQueue | Vue-SPA + FastAPI, C4 als `.mmd`/SVG | C4-Dateien übernommen. Getrenntes Frontend lohnt sich dort wegen Steam-Import; hier nicht. |
-| calorieTracker | Firebase, C4 Kontext/Container, AI-Log-Dateien | C4-Ebenen und AI-Log übernommen. Firestore/Vertex lösen hier kein Überbuchungsproblem. |
-| SmartTaskManager (mahanf01) | Next.js-Monolith, Vercel + Supabase, C4 | Monolith und EU-Hosting-Idee übernommen. Supabase-Auth und RLS als einzige Schutzschicht nicht. |
-| SmartTaskManager (ilijakstc) | Angular-SPA + eigenes API, Priorität zur Lesezeit | Priorität zur Lesezeit ist dort richtig; unsere Platzzahl muss zur Schreibzeit entschieden werden. |
-| Jausi | Client-Server, Personas, eigene Docs | Personas/API/Datenmodell als eigene Dateien übernommen. Spring-Backend unnötig. |
-| DocuPulse / document_processing_api | Modularer Monolith oder Worker-Queue | Queue nur, wenn Arbeit Minuten dauern darf. |
-| KeyDuel / Paise_ProjektWS26 | C4, teils Client-only oder leichter Server | Form übernommen. Kein WebSocket, keine reine Client-Persistenz für Anmeldungen. |
-| asy0 Event-Management-Platform | Frühe CatchUp-Skizze, Varianten noch „vorläufig“ | Dieselbe Produktidee. Hier sind Entscheidung, Schema, Trigger und API implementiert – nicht nur empfohlen. |
+| QuestQueue | Vue-SPA + FastAPI, C4 als `.mmd`/SVG | CatchUp bleibt eine Next.js-Anwendung. Ein getrenntes Frontend braucht die Anmeldung nicht. |
+| calorieTracker | Firebase, C4 Kontext/Container, AI-Log-Dateien | Zustand liegt in PostgreSQL. Firestore löst die Platzgrenze nicht. |
+| SmartTaskManager (mahanf01) | Next.js-Monolith, Vercel + Supabase, C4 | Ebenfalls Vercel. Die Teilnehmerliste schützt die Session, nicht eine zweite Auth-Schicht. |
+| SmartTaskManager (ilijakstc) | Angular-SPA + eigenes API, Priorität zur Lesezeit | Die Platzzahl wird beim Schreiben entschieden, nicht erst beim Lesen. |
+| Jausi | Client-Server, Spring-Backend, eigenes Produkt | CatchUp hat ein anderes Produkt: Termine, Plätze, Gastanmeldung. Eine Next.js-Anwendung, kein Spring-Dienst. Personas, API und Datenmodell beschreiben nur CatchUp. |
+| DocuPulse / document_processing_api | Modularer Monolith oder Worker-Queue | Eine Warteschlange kommt nicht vor die Platzentscheidung. |
+| KeyDuel / Paise_ProjektWS26 | C4, teils Client-only oder leichter Server | Anmeldungen liegen in PostgreSQL, nicht nur im Browser. Kein WebSocket. |
+| asy0 Event-Management-Platform | Frühe CatchUp-Skizze, Varianten noch „vorläufig“ | Dieselbe Produktidee. Hier sind Entscheidung, Schema, Trigger und API implementiert. |
 
 Ein DI-Container, eine zweite Sprache oder ein eigener Auth-Dienst würden diese Tabelle länger machen und die Anmeldung nicht richtiger.
 
