@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { avatarOf, isAvatarId } from "../src/domain/avatars";
+import { AppError, isUniqueViolation, mapDbError } from "../src/domain/errors";
 import { parseEventInput, priceLabel } from "../src/domain/event";
-import { passwordIssue, likeContains, normalizeEmail } from "../src/domain/text";
+import { mapsHref } from "../src/domain/place";
+import {
+  likeContains,
+  normalizeEmail,
+  normalizeHttpsUrl,
+  normalizeMultiline,
+  normalizeText,
+  passwordIssue,
+} from "../src/domain/text";
 import { eventCalendar, registrationsCsv } from "../src/domain/export";
-import { decideRegistration, seatTone, seatsLabel } from "../src/domain/registration";
-import { formatSpan, utcToWall, zonedTimeToUtc } from "../src/domain/time";
+import { decideRegistration, guestAnswer, organizerNote, seatTone, seatsLabel } from "../src/domain/registration";
+import { formatLong, formatSpan, formatWhen, utcToWall, zonedTimeToUtc } from "../src/domain/time";
 
 const now = new Date("2026-06-01T10:00:00.000Z");
 
@@ -226,6 +235,59 @@ describe("seat wording", () => {
     expect(seatTone(19, 140)).toBe("tight");
     expect(seatTone(80, 140)).toBe("open");
     expect(seatTone(0, 140)).toBe("full");
+  });
+});
+
+describe("text and links", () => {
+  it("trims text, rejects control characters and keeps line breaks in notes", () => {
+    expect(normalizeText("  Lea   Kurz ", 2, 100)).toBe("Lea Kurz");
+    expect(normalizeText("x", 2, 100)).toBeNull();
+    expect(normalizeText("Lea\u0007", 2, 100)).toBeNull();
+    expect(normalizeMultiline(" Zeile\nzwei ", 1, 600)).toBe("Zeile\nzwei");
+    expect(normalizeMultiline(12, 1, 600)).toBeNull();
+    expect(normalizeEmail(" Lea@Example.COM ")).toBe("lea@example.com");
+    expect(normalizeEmail("keine-adresse")).toBeNull();
+  });
+
+  it("accepts only https addresses and names the field in the error", () => {
+    expect(normalizeHttpsUrl("")).toBeNull();
+    expect(normalizeHttpsUrl("https://mira.example")).toBe("https://mira.example");
+    expect(() => normalizeHttpsUrl("http://mira.example", "Die Homepage")).toThrow(/https/);
+    expect(() => normalizeHttpsUrl(12, "Die Homepage")).toThrow(/https-Adresse/);
+    expect(() => normalizeHttpsUrl("https://[ungültig", "Die Homepage")).toThrow(/gültige Adresse/);
+  });
+
+  it("maps database errors to the same codes the API returns", () => {
+    expect(isUniqueViolation({ code: "23505" })).toBe(true);
+    expect(isUniqueViolation(null)).toBe(false);
+    expect(mapDbError(new AppError(409, "EVENT_FULL", "voll")).code).toBe("EVENT_FULL");
+    expect(mapDbError(new Error("EVENT_FULL")).code).toBe("EVENT_FULL");
+    expect(mapDbError(new Error("EVENT_NOT_BOOKABLE")).code).toBe("EVENT_NOT_BOOKABLE");
+    expect(mapDbError(new Error("CAPACITY_TOO_LOW")).code).toBe("CAPACITY_TOO_LOW");
+    expect(mapDbError(new Error("EVENT_NOT_EDITABLE")).code).toBe("EVENT_NOT_EDITABLE");
+    expect(mapDbError(Object.assign(new Error("registrations_email"), { code: "23505" })).code).toBe(
+      "ALREADY_REGISTERED",
+    );
+    expect(mapDbError(Object.assign(new Error("waitlist_email"), { code: "23505" })).code).toBe(
+      "ALREADY_WAITING",
+    );
+    expect(mapDbError(Object.assign(new Error("organizers_email"), { code: "23505" })).code).toBe(
+      "EMAIL_TAKEN",
+    );
+    expect(mapDbError(Object.assign(new Error("other"), { code: "23505" })).code).toBe("CONFLICT");
+    expect(mapDbError(new Error("kaputt")).code).toBe("INTERNAL");
+  });
+
+  it("builds a maps link, a price label and the long Vienna time", () => {
+    expect(priceLabel(0)).toBe("Eintritt frei");
+    expect(priceLabel(12)).toBe("12 €");
+    expect(mapsHref("Atelier Nord, Wien")).toContain("Atelier%20Nord");
+    expect(formatWhen("2026-06-20T16:00:00.000Z", "2026-06-20T18:00:00.000Z").time).toContain("–");
+    expect(formatLong("2026-06-20T16:00:00.000Z")).toContain("2026");
+    expect(guestAnswer(null, "egal")).toBeNull();
+    expect(() => guestAnswer("Mitbringen?", "")).toThrow(/Antwort/);
+    expect(organizerNote("")).toBeNull();
+    expect(() => organizerNote("x".repeat(201))).toThrow(/Notiz/);
   });
 });
 
