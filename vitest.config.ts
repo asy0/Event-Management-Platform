@@ -3,15 +3,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    environment: "node",
     fileParallelism: false,
     sequence: { concurrent: false },
-    setupFiles: ["./tests/setup.ts"],
-    exclude: ["**/node_modules/**", "**/e2e/**"],
-    env: {
-      CATCHUP_DB: "memory",
-      DATABASE_URL: "",
-    },
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary"],
@@ -31,6 +24,38 @@ export default defineConfig({
         branches: 70,
       },
     },
+    projects: [
+      {
+        resolve: {
+          alias: {
+            "@": path.resolve(__dirname, "./src"),
+          },
+        },
+        test: {
+          name: "api",
+          environment: "node",
+          include: ["tests/**/*.test.ts"],
+          setupFiles: ["./tests/setup.ts"],
+          env: {
+            CATCHUP_DB: "memory",
+            DATABASE_URL: "",
+          },
+        },
+      },
+      {
+        resolve: {
+          alias: {
+            "@": path.resolve(__dirname, "./src"),
+          },
+        },
+        test: {
+          name: "ui",
+          environment: "jsdom",
+          include: ["tests/ui/**/*.test.tsx"],
+          setupFiles: ["./tests/ui/setup.ts"],
+        },
+      },
+    ],
   },
   resolve: {
     alias: {
