@@ -118,7 +118,7 @@ migrations        Schema
 tests             Unit-, HTTP- und Oberflächentests
 e2e               Browser-Tests
 api/openapi.yaml  API-Vertrag
-docs              Phasen 1 bis 4
+docs              Phasen 1 bis 5
 ```
 
 ## Dokumentation
@@ -129,9 +129,10 @@ docs              Phasen 1 bis 4
 | Phase 2 – Architektur und Design | [docs/architecture.md](docs/architecture.md), [docs/datenmodell.md](docs/datenmodell.md), [docs/api.md](docs/api.md), [docs/hosting.md](docs/hosting.md), [docs/adr](docs/adr) |
 | Phase 3 – Implementierung | [docs/implementation.md](docs/implementation.md) |
 | Phase 4 – Qualitätssicherung und Tests | [docs/testing.md](docs/testing.md), [docs/review.md](docs/review.md) |
+| Phase 5 – Evaluation | [docs/evaluation.md](docs/evaluation.md) |
 | AI-Einsatz | [docs/ai-usage.md](docs/ai-usage.md), [docs/ai-log](docs/ai-log) |
 
-Die Issues liegen in denselben Phasen: [Meilensteine](https://github.com/asy0/Event-Management-Platform/milestones). Phase 5 kommt dazu, sobald die Anforderungen dafür da sind.
+Die Issues liegen in denselben Phasen: [Meilensteine](https://github.com/asy0/Event-Management-Platform/milestones).
 
 Online läuft die App auf Vercel, die Datenbank bei Neon. Der Ablauf steht in [docs/hosting.md](docs/hosting.md).
 
